@@ -44,9 +44,11 @@ typedef struct Chunk {
 typedef struct World {
     Chunk *Chunks;
     int Size;
+
+    Vector3 *lightDir;
 } World;
 
-World GenerateWorld(AtlasInfo *Atlas);
+World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir);
 
 Chunk GenerateChunk(int ID, Vector3 Position, const World *World);
 
@@ -56,7 +58,7 @@ const char *GetBlockNameByID(int ID);
 
 void DrawWorld(const World *world, Material *Material);
 
-void IsBlocksShadowed(const World *world, Vector3 lightDir);
+void IsBlocksShadowed(const World *world);
 
 Block *GetBlockProperties(const World *world, Vector3 Position);
 

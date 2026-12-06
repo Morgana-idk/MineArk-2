@@ -4,7 +4,6 @@
 #include <raymath.h>
 #include "../sharedLibs/World/world.h"
 #include "../sharedLibs/Memoria/memoria.h"
-#include "../sharedLibs/Raycast/raycast.h"
 
 #define screenH 450
 #define screenW 800
@@ -26,15 +25,6 @@ int main() {
     Material AtlasMaterial = LoadMaterialDefault();
     AtlasMaterial.maps[MATERIAL_MAP_DIFFUSE].texture = TextureAtlas.TextureAtlas;
 
-    const World world = GenerateWorld(&TextureAtlas);
-
-    int blocos = 0;
-
-    for (int i = 0; i < world.Size; i++) blocos += world.Chunks[i].Size;
-    char worldInfo[50];
-
-    snprintf(worldInfo, sizeof(worldInfo), "Worlds: 1\nChunks: %d\nBlocks: %d", world.Size, blocos);
-
     Shader lighthing = LoadShader("shaders/glsl330/lighting.vs", "shaders/glsl330/lighting.fs");
     Vector3 lightDir = (Vector3){0, 1, 0};
 
@@ -44,12 +34,19 @@ int main() {
 
     SetShaderValue(lighthing, lightDirLoc, &lightDir, SHADER_UNIFORM_VEC3);
 
+    const World world = GenerateWorld(&TextureAtlas, &lightDir);
 
-    IsBlocksShadowed(&world, lightDir);
+    int blocos = 0;
 
-    Raycast((Vector3){7, 4, 0}, (Vector3){-1, 0, 0}, 7, &world, true);
+    for (int i = 0; i < world.Size; i++) blocos += world.Chunks[i].Size;
+    char worldInfo[50];
+
+    snprintf(worldInfo, sizeof(worldInfo), "Worlds: 1\nChunks: %d\nBlocks: %d", world.Size, blocos);
+
+    DisableCursor();
 
     while (!WindowShouldClose()) {
+
         BeginDrawing();
         ClearBackground((Color){120, 167, 255, 255});
 

@@ -3,67 +3,55 @@
 #include <raylib.h>
 #include <raymath.h>
 
-int CalcAO(Block block, Vector3 Vertex, const World *world) {
-    Vector3 BlockPos = block.Position;
-
+int CalcAO(Block *block, char face, char vertex, const World *world) {
     bool side1 = false;
     bool side2 = false;
-    bool corner = !GetBlockProperties(world, Vector3Add(BlockPos, Vertex))->IsAir;
+    bool corner = false;
 
-    Vector3 side1Pos;
-    Vector3 side2Pos;
+    Vector3 Vertex0 = Vector3Add(block->Position, (Vector3){0.5, 0.5, 0.5}); // X + Y + Z +
+    Vector3 Vertex1 = Vector3Add(block->Position, (Vector3){-0.5, 0.5, 0.5}); // X - Y + Z +
+    Vector3 Vertex2 = Vector3Add(block->Position, (Vector3){-0.5, 0.5, -0.5}); // X - Y + Z -
+    Vector3 Vertex3 = Vector3Add(block->Position, (Vector3){0.5, 0.5, -0.5}); // X + Y + Z -
+    Vector3 Vertex4 = Vector3Add(block->Position, (Vector3){0.5, -0.5, 0.5}); // X + Y - Z +
+    Vector3 Vertex5 = Vector3Add(block->Position, (Vector3){-0.5, -0.5, 0.5}); // X - Y - Z +
+    Vector3 Vertex6 = Vector3Add(block->Position, (Vector3){-0.5, -0.5, -0.5}); // X - Y - Z -
+    Vector3 Vertex7 = Vector3Add(block->Position, (Vector3){0.5, -0.5, -0.5}); // X + Y - Z -
 
-    // Side1 = <--
-    // Side2 = -->
-    if (Vector3Equals(Vertex, (Vector3){1, 1, 1}) == 1) { // Vertice Superior Direito Cima
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){-1, 0, 0}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, -1}));
+    Vector3 faceVertices[6][4] = {
+        // UP
+        {Vertex0, Vertex3, Vertex2, Vertex1},
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){-1, 1, 1}) == 1) { // Vertice Superior Esquerdo Cima
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, -1}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){1, 0, 0}));
+        // DOWN
+        {Vertex4, Vertex5, Vertex6, Vertex7},
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){-1, 1, -1}) == 1) { // Vertice Superior Esquerdo Baixo
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, 1}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){1, 0, 0}));
+        // FRONT
+        {Vertex0, Vertex1, Vertex5, Vertex4},
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){1, 1, -1}) == 1) { // Vertice Superior Direito Baixo
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){-1, 0, 0}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, 1}));
+        // BACK
+        {Vertex2, Vertex3, Vertex7, Vertex6},
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){1, -1, 1}) == 1) { // Vertice Inferior Direito Cima
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){-1, 0, 0}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, -1}));
+        // RIGHT
+        {Vertex0, Vertex4, Vertex7, Vertex3},
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){-1, -1, 1}) == 1) { // Vertice Inferior Esquerdo Cima
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, -1}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){1, 0, 0}));
+        // LEFT
+        {Vertex1, Vertex2, Vertex6, Vertex5}
+    };
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){-1, -1, -1}) == 1) { // Vertice Inferior Esquerdo Baixo
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, 1}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){1, 0, 0}));
+    Vector3 vertexChoosed = faceVertices[face][vertex];
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    } else if (Vector3Equals(Vertex, (Vector3){1, -1, -1}) == 1) { // Vertice Inferior Direito Baixo
-        side1Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){-1, 0, 0}));
-        side2Pos = Vector3Add(BlockPos, Vector3Add(Vertex, (Vector3){0, 0, 1}));
+    Vector3 direction = Vector3Subtract(vertexChoosed, block->Position);
+    
+    Vector3 side1Offset = {direction.x * 2, 1, 0};
+    Vector3 side2Offset = {0, 1, direction.z * 2};
+    Vector3 cornerOffset = {direction.x * 2, 1, direction.z * 2};
 
-        side1 = !GetBlockProperties(world, side1Pos)->IsAir;
-        side2 = !GetBlockProperties(world, side2Pos)->IsAir;
-    }
+    Vector3 side1Pos = Vector3Add(block->Position, side1Offset);
+    Vector3 side2Pos = Vector3Add(block->Position, side2Offset);
+    Vector3 cornerPos = Vector3Add(block->Position, cornerOffset);
+
+    side1 = (!GetBlockProperties(world, side1Pos)->IsAir);
+    side2 = (!GetBlockProperties(world, side2Pos)->IsAir);
+    corner = (!GetBlockProperties(world, cornerPos)->IsAir);
 
     if (side1 && side2) {
         return 0;
@@ -71,4 +59,3 @@ int CalcAO(Block block, Vector3 Vertex, const World *world) {
         return 3 - (side1 + corner + side2);
     }
 }
-

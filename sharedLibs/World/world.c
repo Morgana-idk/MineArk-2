@@ -49,10 +49,11 @@ Chunk GenerateChunk(int ID, Vector3 Position, const World *World) {
     return chunk;
 }
 
-World GenerateWorld(AtlasInfo *Atlas) {
+World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     World world = {0};
     world.Chunks = calloc(50, sizeof(Chunk));
     world.Size = 0;
+    world.lightDir = lightDir;
 
     for (int x = -1; x <= 1; x++) {
         for (int z = -1; z <= 1; z++) {
@@ -73,6 +74,13 @@ World GenerateWorld(AtlasInfo *Atlas) {
     world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 0);
     world.Chunks[0].Size++;
 
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 0);
+    world.Chunks[0].Size++;
+
     for (int i = 0; i < world.Size; i++) {
         Chunk *chunk = &world.Chunks[i];
 
@@ -83,15 +91,15 @@ World GenerateWorld(AtlasInfo *Atlas) {
 }
 
 void DrawWorld(const World *world, Material *Material) {
-
-
     for (int i = 0; i < world->Size; i++) {
         DrawMesh(world->Chunks[i].Mesh, *Material, MatrixIdentity());
     }
 
 }
 
-void IsBlocksShadowed(const World *world, Vector3 lightDir) {
+void IsBlocksShadowed(const World *world) {
+    Vector3 *lightDir = world->lightDir;
+
     for (int k = 0; k < world->Size; k++) {
         for (int r = 0; r < world->Chunks[k].Size; r++) {
             Block *actualBlock = &world->Chunks[k].Blocks[r];
@@ -103,32 +111,32 @@ void IsBlocksShadowed(const World *world, Vector3 lightDir) {
                     Vector3 otherP = other.Position;
 
                     if (other.ID != 0) {
-                        if (lightDir.x > 0) {
+                        if (lightDir->x > 0) {
                             if (otherP.x > actualP.x && otherP.y == actualP.y && otherP.z == actualP.z) {
                                 actualBlock->ShadowedFaces.Right = 1;
                             }
                         }
-                        if (lightDir.x < 0) {
+                        if (lightDir->x < 0) {
                             if (otherP.x < actualP.x && otherP.y == actualP.y && otherP.z == actualP.z) {
                                 actualBlock->ShadowedFaces.Left = 1;
                             }
                         }
-                        if (lightDir.y > 0) {
+                        if (lightDir->y > 0) {
                             if (otherP.y > actualP.y && otherP.x == actualP.x && otherP.z == actualP.z) {
                                 actualBlock->ShadowedFaces.Top = 1;
                             }
                         }
-                        if (lightDir.y < 0) {
+                        if (lightDir->y < 0) {
                             if (otherP.y < actualP.y && otherP.x == actualP.x && otherP.z == actualP.z) {
                                 actualBlock->ShadowedFaces.Bottom = 1;
                             }
                         }
-                        if (lightDir.z > 0) {
+                        if (lightDir->z > 0) {
                             if (otherP.z > actualP.z && otherP.y == actualP.y && otherP.x == actualP.x) {
                                 actualBlock->ShadowedFaces.Front = 1;
                             }
                         }
-                        if (lightDir.z < 0) {
+                        if (lightDir->z < 0) {
                             if (otherP.z < actualP.z && otherP.y == actualP.y && otherP.x == actualP.x) {
                                 actualBlock->ShadowedFaces.Back = 1;
                             }
@@ -189,6 +197,8 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners) 
 }
 
 void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
+    IsBlocksShadowed(Chunk->World);
+
     int vertexCount = Chunk->Size * 24;
     int indexCount = Chunk->Size * 36;
 
@@ -289,6 +299,107 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
 
             }
         }
+
+        if (block->ShadowedFaces.Top) {
+            for ( unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 0 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+        if (block->ShadowedFaces.Bottom) {
+            for ( unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 1 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+        if (block->ShadowedFaces.Front) {
+            for ( unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 2 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+        if (block->ShadowedFaces.Back) {
+            for ( unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 3 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+        if (block->ShadowedFaces.Right) {
+            for ( unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 4 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+        if (block->ShadowedFaces.Left) {
+            for (unsigned int vertex = 0; vertex < 4; vertex++) {
+                unsigned int vertexIndex = 5 * 4 + vertex;
+
+                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+
+                Chunk->Mesh.colors[colorsIndex] = 110;
+                Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+            }
+        }
+
+        
+                for (unsigned int vertex = 0; vertex  < 4; vertex++) {
+                    unsigned int vertexIndex = 0 * 4 + vertex;
+
+                    unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+            
+                    unsigned int AO = CalcAO(block, 0, vertex, Chunk->World);
+
+                    if (AO == 0) {
+                        Chunk->Mesh.colors[colorsIndex] = 90;
+                        Chunk->Mesh.colors[colorsIndex + 1] = 90;
+                        Chunk->Mesh.colors[colorsIndex + 2] = 90;
+                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                    }
+                    if (AO == 1) {
+                        Chunk->Mesh.colors[colorsIndex] = 100;
+                        Chunk->Mesh.colors[colorsIndex + 1] = 100;
+                        Chunk->Mesh.colors[colorsIndex + 2] = 100;
+                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                    }
+                    if (AO == 2) {
+                        Chunk->Mesh.colors[colorsIndex] = 110;
+                        Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                        Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                    }
+                }
 
         // INDEX --------------------------------
         unsigned char faceIndices[6] = {

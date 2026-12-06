@@ -9,6 +9,6 @@ typedef struct {
     int AO[6][4];
 } AmbientOcclusion;
 
-int CalcAO(Block block, Vector3 Vertex, const World *world);
+int CalcAO(Block *block, char face, char vertex, const World *world);
 
 #endif

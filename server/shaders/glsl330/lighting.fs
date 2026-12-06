@@ -10,15 +10,13 @@ uniform sampler2D texture0;
 out vec4 finalColor;
 
 void main() {
-    bool shadowed = false;
-
     vec4 texel = texture(texture0, fragTexCoord);
 
     float diffuse = max(dot(normalize(fragNormal), normalize(lightDir)), -0.065);
 
     float ambient = 0.3f;
 
-    float brightness;
+    float brightness = ambient + diffuse;
 
     vec3 finalRGB = texel.rgb * fragColor.rgb * brightness;
 
