@@ -272,31 +272,33 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
         };
 
         for (int face = 0; face < 6; face++) {
-            for (int vertex = 0; vertex < 4; vertex++) {
-                unsigned int vertexIndex = face * 4 + vertex;
-                unsigned int index = (i * 24 + vertexIndex) * 3;
+            if (IsFaceVisible(Chunk->World, block, faceNormals[face])) {
+                for (int vertex = 0; vertex < 4; vertex++) {
+                    unsigned int vertexIndex = face * 4 + vertex;
+                    unsigned int index = (i * 24 + vertexIndex) * 3;
 
-                Chunk->Mesh.vertices[index] = faceVertices[face][vertex].x;
-                Chunk->Mesh.vertices[index + 1] = faceVertices[face][vertex].y;
-                Chunk->Mesh.vertices[index + 2] = faceVertices[face][vertex].z;
+                    Chunk->Mesh.vertices[index] = faceVertices[face][vertex].x;
+                    Chunk->Mesh.vertices[index + 1] = faceVertices[face][vertex].y;
+                    Chunk->Mesh.vertices[index + 2] = faceVertices[face][vertex].z;
 
-                unsigned int uvIndex = (i * 24 + vertexIndex) * 2;
+                    unsigned int uvIndex = (i * 24 + vertexIndex) * 2;
 
-                Chunk->Mesh.texcoords[uvIndex] = faceUVs[vertex].x;
-                Chunk->Mesh.texcoords[uvIndex + 1] = faceUVs[vertex].y;
+                    Chunk->Mesh.texcoords[uvIndex] = faceUVs[vertex].x;
+                    Chunk->Mesh.texcoords[uvIndex + 1] = faceUVs[vertex].y;
 
 
-                Chunk->Mesh.normals[index] = faceNormals[face].x;
-                Chunk->Mesh.normals[index + 1] = faceNormals[face].y;
-                Chunk->Mesh.normals[index + 2] = faceNormals[face].z;
+                    Chunk->Mesh.normals[index] = faceNormals[face].x;
+                    Chunk->Mesh.normals[index + 1] = faceNormals[face].y;
+                    Chunk->Mesh.normals[index + 2] = faceNormals[face].z;
 
-                unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+                    unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
 
-                Chunk->Mesh.colors[colorsIndex] = 255;
-                Chunk->Mesh.colors[colorsIndex + 1] = 255;
-                Chunk->Mesh.colors[colorsIndex + 2] = 255;
-                Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                    Chunk->Mesh.colors[colorsIndex] = 255;
+                    Chunk->Mesh.colors[colorsIndex + 1] = 255;
+                    Chunk->Mesh.colors[colorsIndex + 2] = 255;
+                    Chunk->Mesh.colors[colorsIndex + 3] = 255;
 
+                }
             }
         }
 
@@ -419,4 +421,11 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
 
 
     UploadMesh(&Chunk->Mesh, false);
+}
+
+
+bool IsFaceVisible(const World *world, Block *block, Vector3 normal) {
+    Vector3 neighborsPos = Vector3Add(block->Position, normal);
+
+    return GetBlockProperties(world, neighborsPos)->IsAir;
 }
