@@ -3,7 +3,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
-int CalcAO(Block *block, char face, char vertex, const World *world) {
+int CalcAO(Block *block, unsigned int face, unsigned int vertex, const World *world) {
     bool side1 = false;
     bool side2 = false;
     bool corner = false;
@@ -37,13 +37,40 @@ int CalcAO(Block *block, char face, char vertex, const World *world) {
         {Vertex1, Vertex2, Vertex6, Vertex5}
     };
 
+    Vector3 faceNormals[6] = {
+        {0, 1, 0},   // UP
+        {0, -1, 0},  // DOWN
+        {0, 0, 1},   // FRONT
+        {0, 0, -1},  // BACK
+        {1, 0, 0},   // RIGHT
+        {-1, 0, 0}   // LEFT
+    };
+
     Vector3 vertexChoosed = faceVertices[face][vertex];
 
     Vector3 direction = Vector3Subtract(vertexChoosed, block->Position);
+
+    if (faceNormals[face].x != 0) direction.x = 0;
+    if (faceNormals[face].y != 0) direction.y = 0;
+    if (faceNormals[face].z != 0) direction.z = 0;
+
+    Vector3 tangent1 = {0};
+    Vector3 tangent2 = {0};
+
+    if (faceNormals[face].x != 0) {
+        tangent1.y = direction.y;
+        tangent2.z = direction.z;
+    } else if (faceNormals[face].y != 0) {
+        tangent1.x = direction.x;
+        tangent2.z = direction.z;
+    } else {
+        tangent1.x = direction.x;
+        tangent2.y = direction.y;
+    }
     
-    Vector3 side1Offset = {direction.x * 2, 1, 0};
-    Vector3 side2Offset = {0, 1, direction.z * 2};
-    Vector3 cornerOffset = {direction.x * 2, 1, direction.z * 2};
+    Vector3 side1Offset = Vector3Add(faceNormals[face], Vector3Scale(tangent1, 2));
+    Vector3 side2Offset = Vector3Add(faceNormals[face], Vector3Scale(tangent2, 2));
+    Vector3 cornerOffset = Vector3Add(side1Offset, tangent2);
 
     Vector3 side1Pos = Vector3Add(block->Position, side1Offset);
     Vector3 side2Pos = Vector3Add(block->Position, side2Offset);
@@ -55,7 +82,7 @@ int CalcAO(Block *block, char face, char vertex, const World *world) {
 
     if (side1 && side2) {
         return 0;
-    } else {
-        return 3 - (side1 + corner + side2);
     }
+
+    return 3 - (side1 + corner + side2);
 }

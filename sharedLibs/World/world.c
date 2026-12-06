@@ -373,31 +373,32 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
             }
         }
 
-        
-                for (unsigned int vertex = 0; vertex  < 4; vertex++) {
-                    unsigned int vertexIndex = 0 * 4 + vertex;
+                for (unsigned int face = 0; face < 6; face++) {
+                    for (unsigned int vertex = 0; vertex  < 4; vertex++) {
+                        unsigned int vertexIndex = face * 4 + vertex;
 
-                    unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
-            
-                    unsigned int AO = CalcAO(block, 0, vertex, Chunk->World);
+                        unsigned int colorsIndex = (i * 24 + vertexIndex) * 4;
+                
+                        unsigned int AO = CalcAO(block, face, vertex, Chunk->World);
 
-                    if (AO == 0) {
-                        Chunk->Mesh.colors[colorsIndex] = 90;
-                        Chunk->Mesh.colors[colorsIndex + 1] = 90;
-                        Chunk->Mesh.colors[colorsIndex + 2] = 90;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
-                    }
-                    if (AO == 1) {
-                        Chunk->Mesh.colors[colorsIndex] = 100;
-                        Chunk->Mesh.colors[colorsIndex + 1] = 100;
-                        Chunk->Mesh.colors[colorsIndex + 2] = 100;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
-                    }
-                    if (AO == 2) {
-                        Chunk->Mesh.colors[colorsIndex] = 110;
-                        Chunk->Mesh.colors[colorsIndex + 1] = 110;
-                        Chunk->Mesh.colors[colorsIndex + 2] = 110;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                        if (AO == 0) {
+                            Chunk->Mesh.colors[colorsIndex] = 90;
+                            Chunk->Mesh.colors[colorsIndex + 1] = 90;
+                            Chunk->Mesh.colors[colorsIndex + 2] = 90;
+                            Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                        }
+                        if (AO == 1) {
+                            Chunk->Mesh.colors[colorsIndex] = 100;
+                            Chunk->Mesh.colors[colorsIndex + 1] = 100;
+                            Chunk->Mesh.colors[colorsIndex + 2] = 100;
+                            Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                        }
+                        if (AO == 2) {
+                            Chunk->Mesh.colors[colorsIndex] = 110;
+                            Chunk->Mesh.colors[colorsIndex + 1] = 110;
+                            Chunk->Mesh.colors[colorsIndex + 2] = 110;
+                            Chunk->Mesh.colors[colorsIndex + 3] = 255;
+                        }
                     }
                 }
 
