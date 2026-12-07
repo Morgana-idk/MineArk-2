@@ -28,13 +28,12 @@ Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
     };
 }
 
-Chunk GenerateChunk(int ID, Vector3 Position, const World *World) {
+Chunk GenerateChunk(int ID, Vector3 Position) {
     Chunk chunk = {0};
     chunk.Blocks = calloc(290, sizeof(Block));
     chunk.Size = 0;
     chunk.ChunkID = ID;
     chunk.Position = Position;
-    chunk.World = World;
 
     for (int x = -8; x < 8; x++) {
         for (int z = -8; z < 8; z++) {
@@ -64,7 +63,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
                 z * 16
             };
 
-            world.Chunks[world.Size] = GenerateChunk(world.Size, finalPosition, &world);
+            world.Chunks[world.Size] = GenerateChunk(world.Size, finalPosition);
             world.Size++;
         }
     }
@@ -89,7 +88,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     for (int i = 0; i < world.Size; i++) {
         Chunk *chunk = &world.Chunks[i];
 
-        GenerateChunkMesh(chunk, Atlas);
+        GenerateChunkMesh(chunk, Atlas, &world);
     }
 
     return world;
@@ -201,8 +200,8 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners) 
     return neighbors;
 }
 
-void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
-    IsBlocksShadowed(Chunk->World);
+void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world) {
+    IsBlocksShadowed(world);
 
     unsigned int vertexCount = 0;
     unsigned int indexCount = 0;
@@ -279,9 +278,14 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
         {uMin, vMax}
         };
 
+        unsigned char faceIndices[6] = {
+            0, 1, 2,
+            0, 2, 3,
+        };
+
 
         for (int face = 0; face < 6; face++) {
-            if (IsFaceVisible(Chunk->World, block, faceNormals[face])) {
+            if (IsFaceVisible(world, block, faceNormals[face])) {
                 unsigned int firstVertex = vertexCount;
                 for (int vertex = 0; vertex < 4; vertex++) {
 
@@ -345,7 +349,7 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
                         Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
 
-                    unsigned int AO = CalcAO(block, face, vertex, Chunk->World);
+                    unsigned int AO = CalcAO(block, face, vertex, world);
 
                     if (AO == 0) {
                         Chunk->Mesh.colors[colorsIndex] = 90;
@@ -365,22 +369,12 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas) {
 
                     vertexCount++;
                 }
-            }
-        }
 
+                // INDEX --------------------------------
 
-
-        // INDEX --------------------------------
-        unsigned char faceIndices[6] = {
-            0, 1, 2,
-            0, 2, 3,
-        };
-
-        for (char face = 0;  face < 6; face++) {
-            unsigned int firstVertex = i * 24 + face * 4;
-
-            for (unsigned int j = 0; j < 6; j++) {
-                Chunk->Mesh.indices[indexCount++] = firstVertex + faceIndices[j];
+                for (unsigned int j = 0; j < 6; j++) {
+                    Chunk->Mesh.indices[indexCount++] = firstVertex + faceIndices[j];
+                }
             }
         }
     }

@@ -38,7 +38,6 @@ typedef struct Chunk {
     Vector3 Position;
 
     Mesh Mesh;
-    const World *World;
 } Chunk;
 
 typedef struct World {
@@ -50,7 +49,7 @@ typedef struct World {
 
 World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir);
 
-Chunk GenerateChunk(int ID, Vector3 Position, const World *World);
+Chunk GenerateChunk(int ID, Vector3 Position);
 
 Block GenerateBlock(int ID, Vector3 Position, int ChunkMom);
 
@@ -64,7 +63,7 @@ Block *GetBlockProperties(const World *world, Vector3 Position);
 
 BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners);
 
-void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas);
+void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world);
 
 bool IsFaceVisible(const World *world, Block *block, Vector3 normal);
 
