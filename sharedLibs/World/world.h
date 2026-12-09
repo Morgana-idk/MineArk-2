@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include "../Memoria/memoria.h"
 #include "../Ambientocclusion/ambient.h"
+#include "../Network/network.h"
 
 typedef struct ShadowedFaces{
     int Top;
@@ -28,21 +29,27 @@ typedef struct Block {
 
 typedef struct BlockList {
     Block *Blocks;
-    int Size;
+    unsigned int Size;
 } BlockList;
 
 typedef struct Chunk {
     Block *Blocks;
-    int Size;
-    int ChunkID;
+    unsigned int Size;
+    unsigned int ChunkID;
     Vector3 Position;
 
     Mesh Mesh;
+    unsigned int GameState;
+    /* -----------------OPI
+        0 = On Memory  -- \
+        1 = Renderized -- |
+        2 = On Disk ---- /
+    -------------------*/
 } Chunk;
 
 typedef struct World {
     Chunk *Chunks;
-    int Size;
+    unsigned int Size;
 
     Vector3 *lightDir;
 } World;
@@ -66,5 +73,9 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners);
 void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world);
 
 bool IsFaceVisible(const World *world, Block *block, Vector3 normal);
+
+void GenerateNewChunks(const World *world);
+
+Block *GetFloorBlock(const World *world, const Player *Player);
 
 #endif

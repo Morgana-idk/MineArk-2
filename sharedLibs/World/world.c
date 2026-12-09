@@ -1,6 +1,8 @@
+#include <math.h>
 #include <stdbool.h>
 #include "world.h"
 #include "../Memoria/memoria.h"
+#include "../Network/network.h"
 #include <stdlib.h>
 #include <raylib.h>
 #include <raymath.h>
@@ -34,6 +36,7 @@ Chunk GenerateChunk(int ID, Vector3 Position) {
     chunk.Size = 0;
     chunk.ChunkID = ID;
     chunk.Position = Position;
+    chunk.GameState = 0;
 
     for (int x = -8; x < 8; x++) {
         for (int z = -8; z < 8; z++) {
@@ -316,38 +319,33 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
                     if (block->ShadowedFaces.Bottom && face == 1) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
                     if (block->ShadowedFaces.Front && face == 2) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
                     if (block->ShadowedFaces.Back && face == 3) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
                     if (block->ShadowedFaces.Right && face == 4) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
                     if (block->ShadowedFaces.Left && face == 5) {
                         Chunk->Mesh.colors[colorsIndex] = 120;
                         Chunk->Mesh.colors[colorsIndex + 1] = 120;
                         Chunk->Mesh.colors[colorsIndex + 2] = 120;
-                        Chunk->Mesh.colors[colorsIndex + 3] = 255;
                     }
+
 
                     unsigned int AO = CalcAO(block, face, vertex, world);
 
@@ -390,4 +388,10 @@ bool IsFaceVisible(const World *world, Block *block, Vector3 normal) {
     Vector3 neighborsPos = Vector3Add(block->Position, normal);
 
     return GetBlockProperties(world, neighborsPos)->IsAir;
+}
+
+Block *GetFloorBlock(const World *world, const Player *Player) {
+    Vector3 RoundedPosition = {roundf(Player->Position.x), roundf(Player->Position.y), roundf(Player->Position.z)};
+
+    return GetBlockProperties(world, Vector3Subtract(RoundedPosition, (Vector3){0, 1, 0}));
 }

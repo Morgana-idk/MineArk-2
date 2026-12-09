@@ -4,11 +4,18 @@
 #include <raymath.h>
 #include "../sharedLibs/World/world.h"
 #include "../sharedLibs/Memoria/memoria.h"
+#include "../sharedLibs/Network/network.h"
+#include <enet/enet.h>
 
 #define screenH 450
 #define screenW 800
 
 int main() {
+    GameServer gameServer = {0};
+    Player player = {0};
+
+    const char *name = "Modulescript";
+
     Camera3D camera = {0};
     camera.position = (Vector3){0, 5, 0};
     camera.target = (Vector3){0, 0, 1};
@@ -20,9 +27,11 @@ int main() {
     InitWindow(screenW, screenH, "MineArk 2");
     SetTargetFPS(60);
 
-    AtlasInfo TextureAtlas = LoadResources();
 
+
+    AtlasInfo TextureAtlas = LoadResources();
     Material AtlasMaterial = LoadMaterialDefault();
+
     AtlasMaterial.maps[MATERIAL_MAP_DIFFUSE].texture = TextureAtlas.TextureAtlas;
 
     Shader lighthing = LoadShader("shaders/glsl330/lighting.vs", "shaders/glsl330/lighting.fs");
@@ -31,8 +40,9 @@ int main() {
     AtlasMaterial.shader = lighthing;
 
     int lightDirLoc = GetShaderLocation(lighthing, "lightDir");
-
     SetShaderValue(lighthing, lightDirLoc, &lightDir, SHADER_UNIFORM_VEC3);
+
+
 
     const World world = GenerateWorld(&TextureAtlas, &lightDir);
 
@@ -45,7 +55,24 @@ int main() {
 
     DisableCursor();
 
+    if (gameServer.Port == 0) {
+        if (GenerateGameServer(3008, "127.0.0.1", &gameServer) != 1) {
+            return 1;
+        }
+    }
+
+    if (player.ID == 0) {
+        if (GeneratePlayer(name, &player) != 1) {
+            return 1;
+        }
+    }
+
+    if (AddPlayerOnServer(player, &gameServer) != 1) {
+        return 1;
+    }
+
     while (!WindowShouldClose()) {
+        
 
         BeginDrawing();
         ClearBackground((Color){120, 167, 255, 255});

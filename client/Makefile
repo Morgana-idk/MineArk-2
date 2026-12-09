@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -O2
 LDLIBS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 
-TARGET = server
-OBJECTS = server.c ../sharedLibs/World/world.c ../sharedLibs/Memoria/memoria.c ../sharedLibs/Raycast/raycast.c ../sharedLibs/Ambientocclusion/ambient.c
+TARGET = client
+OBJECTS = client.c ../sharedLibs/World/world.c ../sharedLibs/Memoria/memoria.c ../sharedLibs/Raycast/raycast.c ../sharedLibs/Ambientocclusion/ambient.c ../sharedLibs/Network/network.c
 
 all:$(TARGET)
 
