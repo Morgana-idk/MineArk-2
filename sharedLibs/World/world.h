@@ -47,6 +47,8 @@ typedef struct Chunk {
         1 = Renderized -- |
         2 = On Disk ---- /
     -------------------*/
+
+    BoundingBox ChunkBoundingBox;
 } Chunk;
 
 typedef struct World {
@@ -54,6 +56,7 @@ typedef struct World {
     unsigned int Size;
 
     Vector3 *lightDir;
+    float Gravity;
 } World;
 
 World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir);
@@ -83,5 +86,7 @@ void GenerateNewChunks(const World *world);
 Block *GetFloorBlock(const World *world, const Player *Player);
 
 void UpdatePlayerBoundingBox(Player *player);
+
+void GetPlayerChunk(const World *world, Player *player);
 
 #endif

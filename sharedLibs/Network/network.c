@@ -37,6 +37,7 @@ unsigned char GeneratePlayer(const char *Name, Player *player, Vector3 Position)
             .min = {player->Position.x - 0.45, player->Position.y - 0.9, player->Position.z - 0.45},
             .max = {player->Position.x + 0.45, player->Position.y + 0.9, player->Position.z + 0.45}
         };
+        player->IsGrounded = false;
 
         return 1;
     }

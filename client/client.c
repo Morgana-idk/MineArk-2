@@ -65,7 +65,7 @@ int main() {
     }
 
     if (player.ID == 0) {
-        if (GeneratePlayer(name, &player, (Vector3){0, 1.4, 3}) != 1) {
+        if (GeneratePlayer(name, &player, (Vector3){0, 20, 3}) != 1) {
             return 1;
         }
     }
@@ -84,6 +84,8 @@ int main() {
     float friction = 0.7;
 
     bool ThirdPerson = false;
+
+    float SpeedY = 0.0f;
 
     while (!WindowShouldClose()) {
 
@@ -136,30 +138,35 @@ int main() {
             ThirdPerson = !ThirdPerson;
         }
 
+        if (IsKeyDown(KEY_SPACE) && player.IsGrounded) {
+            SpeedY += 7.8f;
+            player.IsGrounded = false;
+        }
+
         movement = Vector3Scale(movement, friction);
+        SpeedY -= world.Gravity * FrameTime;
+
+        if (SpeedY < -68.4) {
+            SpeedY = -68.4;
+        }
 
         player.Position = Vector3Add(player.Position, Vector3Scale(movement, player.WalkSpeed * FrameTime));
-
+        player.Position.y += SpeedY * FrameTime;
         Vector3 EyesPos;
-
-        if (!ThirdPerson) {
-            EyesPos = Vector3Add(player.Position, (Vector3){0, 0.65, 0});
-        } else {
-            EyesPos = Vector3Add(player.Position, (Vector3){0, 2, 0});
-        }
-    
-        camera.position = EyesPos;
-        camera.target = Vector3Add(camera.position, direction);
 
         UpdatePlayerBoundingBox(&player);
 
-        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: %d\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, player.PlayerChunk);
+        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: %d\nSpeed Y: %0.1f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, player.PlayerChunk, SpeedY);
 
         Block *floorBlock = GetFloorBlock(&world, &player);
 
-        if (!floorBlock->IsAir || player.PlayerChunk != -1) {
-            player.PlayerChunk = floorBlock->chunkMom;
+        if (floorBlock->IsAir) {
+            player.IsGrounded = false;
+        }
 
+        GetPlayerChunk(&world, &player);
+
+        if (player.PlayerChunk != -1) {
             for (unsigned int i = 0; i < world.Chunks[player.PlayerChunk].Size; i++) {
                 Block BlockTarget = world.Chunks[player.PlayerChunk].Blocks[i];
 
@@ -184,6 +191,8 @@ int main() {
                     else if (overlapY < overlapZ) {
                         if (playerCenter.y > blockCenter.y) {
                             player.Position.y += overlapY;
+                            SpeedY = 0.0f;
+                            player.IsGrounded = true;
                         } else {
                             player.Position.y -= overlapY;
                         }
@@ -199,6 +208,15 @@ int main() {
                 }
             }
         }
+
+        if (!ThirdPerson) {
+            EyesPos = Vector3Add(player.Position, (Vector3){0, 0.65, 0});
+        } else {
+            EyesPos = Vector3Add(player.Position, (Vector3){0, 2, 0});
+        }
+    
+        camera.position = EyesPos;
+        camera.target = Vector3Add(camera.position, direction);
 
         UpdatePlayerBoundingBox(&player);
 
@@ -220,7 +238,7 @@ int main() {
         DrawText(playerInfo, 25, 120, 24, WHITE);
 
         if (!floorBlock->IsAir) {
-            DrawText(floorBlock->Name, 25, 354, 25, WHITE);
+            DrawText(floorBlock->Name, 25, 378, 25, WHITE);
         }
 
         EndDrawing();

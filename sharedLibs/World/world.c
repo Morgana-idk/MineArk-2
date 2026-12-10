@@ -3,8 +3,10 @@
 #include "world.h"
 #include "../Memoria/memoria.h"
 #include "../Network/network.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
+#include "../Math/math.h"
 #include <raymath.h>
 
 Block Air = (Block){-1, "", {}, -1, {}, true, {}, {}};
@@ -38,6 +40,10 @@ Chunk GenerateChunk(int ID, Vector3 Position) {
     chunk.ChunkID = ID;
     chunk.Position = Position;
     chunk.GameState = 0;
+    chunk.ChunkBoundingBox = (BoundingBox){
+        .min = {Position.x - 8, Position.y - 128, Position.z - 8},
+        .max = {Position.x + 8, Position.x + 128, Position.x + 8}
+    };
 
     for (int x = -8; x < 8; x++) {
         for (int z = -8; z < 8; z++) {
@@ -57,6 +63,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     world.Chunks = calloc(50, sizeof(Chunk));
     world.Size = 0;
     world.lightDir = lightDir;
+    world.Gravity = 22.81;
 
     for (int x = -1; x <= 1; x++) {
         for (int z = -1; z <= 1; z++) {
@@ -72,22 +79,22 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
         }
     }
 
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 5);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 5);
-    world.Chunks[0].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 4);
+    world.Chunks[4].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 4);
+    world.Chunks[4].Size++;
 
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 5);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 5);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 5);
-    world.Chunks[0].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 4);
+    world.Chunks[4].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 4);
+    world.Chunks[4].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 4);
+    world.Chunks[4].Size++;
 
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 5);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 5);
-    world.Chunks[0].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 4);
+    world.Chunks[4].Size++;
+    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 4);
+    world.Chunks[4].Size++;
 
     for (unsigned int i = 0; i < world.Size; i++) {
         Chunk *chunk = &world.Chunks[i];
@@ -102,6 +109,7 @@ void DrawWorld(const World *world, Material *Material) {
     for (unsigned int i = 0; i < world->Size; i++) {
         DrawMesh(world->Chunks[i].Mesh, *Material, MatrixIdentity());
         DrawBoundingBox(world->Chunks[i].Blocks[50].BlockBoundingBox, RED);
+        DrawBoundingBox(world->Chunks[i].ChunkBoundingBox, ORANGE);
     }
 }
 
@@ -416,4 +424,23 @@ void UpdatePlayerBoundingBox(Player *player) {
             .min = {player->Position.x - 0.45, player->Position.y - 0.9, player->Position.z - 0.45},
             .max = {player->Position.x + 0.45, player->Position.y + 0.9, player->Position.z + 0.45}
     };
+}
+
+void GetPlayerChunk(const World *world, Player *player) {
+    for (unsigned int i = 0; i < world->Size; i++) {
+        Chunk ChunkTarget = world->Chunks[i];
+        if (CheckCollisionBoxes(player->PlayerBoundingBox, ChunkTarget.ChunkBoundingBox)) {
+            BoundingBox Pbox = player->PlayerBoundingBox;
+            BoundingBox Cbox = ChunkTarget.ChunkBoundingBox;
+
+            float overlapX = min(Pbox.max.x, Cbox.max.x) - max(Pbox.min.x, Cbox.min.x);
+            float overlapZ = min(Pbox.max.z, Cbox.max.z) - max(Pbox.min.z, Cbox.min.z);
+
+            if (overlapX > 0.5f || overlapZ > 0.5f) {
+                player->PlayerChunk = ChunkTarget.ChunkID + 1;
+                return;
+            }
+        }
+        continue;
+    }
 }

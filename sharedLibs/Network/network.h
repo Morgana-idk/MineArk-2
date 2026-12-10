@@ -13,6 +13,7 @@ typedef struct Player {
     float WalkSpeed;
     BoundingBox PlayerBoundingBox;
     int PlayerChunk;
+    bool IsGrounded;
 } Player;
 
 typedef struct GameServer {
