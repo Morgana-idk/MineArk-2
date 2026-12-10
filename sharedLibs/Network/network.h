@@ -11,6 +11,8 @@ typedef struct Player {
     unsigned int ID;
 
     float WalkSpeed;
+    BoundingBox PlayerBoundingBox;
+    int PlayerChunk;
 } Player;
 
 typedef struct GameServer {
@@ -21,7 +23,7 @@ typedef struct GameServer {
     const char *IP;
 } GameServer;
 
-unsigned char GeneratePlayer(const char *Name, Player *player);
+unsigned char GeneratePlayer(const char *Name, Player *player, Vector3 Position);
 
 unsigned char GenerateGameServer(unsigned int Port, const char *IP, GameServer *gameServer);
 

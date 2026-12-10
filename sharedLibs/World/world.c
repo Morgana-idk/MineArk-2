@@ -25,8 +25,8 @@ Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
         false,
         (AmbientOcclusion){0},
         (BoundingBox){
-            .min = {-0.5, -0.5, -0.5},
-            .max = {0.5, 0.5, 0.5}
+            .min = {Position.x - 0.5, Position.y - 0.5, Position.z - 0.5},
+            .max = {Position.x + 0.5, Position.y + 0.5, Position.z + 0.5}
         }
     };
 }
@@ -72,21 +72,21 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
         }
     }
 
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 0);
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 5);
     world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 0);
-    world.Chunks[0].Size++;
-
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 0);
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 5);
     world.Chunks[0].Size++;
 
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 0);
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 5);
     world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 0);
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 5);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 5);
+    world.Chunks[0].Size++;
+
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 5);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 5);
     world.Chunks[0].Size++;
 
     for (unsigned int i = 0; i < world.Size; i++) {
@@ -115,6 +115,7 @@ void DrawPlayers(const GameServer *gameServer) {
             Matrix transform = MatrixTranslate(target.Position.x, target.Position.y, target.Position.z);
 
             DrawMesh(target.PlayerModel, PlayerMaterial, transform);
+            DrawBoundingBox(target.PlayerBoundingBox, BLUE);
         }
     }
 }
@@ -408,4 +409,11 @@ bool IsFaceVisible(const World *world, Block *block, Vector3 normal) {
 Block *GetFloorBlock(const World *world, const Player *Player) {
     Vector3 RoundedPosition = {roundf(Player->Position.x), roundf(Player->Position.y - 1), roundf(Player->Position.z)};
     return GetBlockProperties(world, RoundedPosition);
+}
+
+void UpdatePlayerBoundingBox(Player *player) {
+    player->PlayerBoundingBox = (BoundingBox){
+            .min = {player->Position.x - 0.45, player->Position.y - 0.9, player->Position.z - 0.45},
+            .max = {player->Position.x + 0.45, player->Position.y + 0.9, player->Position.z + 0.45}
+    };
 }

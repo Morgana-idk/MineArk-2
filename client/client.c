@@ -7,6 +7,7 @@
 #include "../sharedLibs/Memoria/memoria.h"
 #include "../sharedLibs/Network/network.h"
 #include <enet/enet.h>
+#include "../sharedLibs/Math/math.h"
 
 #define screenH 450
 #define screenW 800
@@ -64,7 +65,7 @@ int main() {
     }
 
     if (player.ID == 0) {
-        if (GeneratePlayer(name, &player) != 1) {
+        if (GeneratePlayer(name, &player, (Vector3){0, 1.4, 3}) != 1) {
             return 1;
         }
     }
@@ -150,6 +151,57 @@ int main() {
         camera.position = EyesPos;
         camera.target = Vector3Add(camera.position, direction);
 
+        UpdatePlayerBoundingBox(&player);
+
+        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: %d\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, player.PlayerChunk);
+
+        Block *floorBlock = GetFloorBlock(&world, &player);
+
+        if (!floorBlock->IsAir || player.PlayerChunk != -1) {
+            player.PlayerChunk = floorBlock->chunkMom;
+
+            for (unsigned int i = 0; i < world.Chunks[player.PlayerChunk].Size; i++) {
+                Block BlockTarget = world.Chunks[player.PlayerChunk].Blocks[i];
+
+                if (CheckCollisionBoxes(player.PlayerBoundingBox, BlockTarget.BlockBoundingBox)) {
+                    BoundingBox Pbox = player.PlayerBoundingBox;
+                    BoundingBox Bbox = BlockTarget.BlockBoundingBox;
+
+                    float overlapX = min(Pbox.max.x, Bbox.max.x) - max(Pbox.min.x, Bbox.min.x);
+                    float overlapY = min(Pbox.max.y, Bbox.max.y) - max(Pbox.min.y, Bbox.min.y);
+                    float overlapZ = min(Pbox.max.z, Bbox.max.z) - max(Pbox.min.z, Bbox.min.z);
+
+                    Vector3 playerCenter = Vector3Scale(Vector3Add(Pbox.min, Pbox.max), 0.5);
+                    Vector3 blockCenter = Vector3Scale(Vector3Add(Bbox.min, Bbox.max), 0.5);
+
+                    if (overlapX < overlapY && overlapX < overlapZ) {
+                        if (playerCenter.x > blockCenter.x) {
+                            player.Position.x += overlapX;
+                        } else {
+                            player.Position.x -= overlapX;
+                        }
+                    }
+                    else if (overlapY < overlapZ) {
+                        if (playerCenter.y > blockCenter.y) {
+                            player.Position.y += overlapY;
+                        } else {
+                            player.Position.y -= overlapY;
+                        }
+                    }
+                    else {
+                        if (playerCenter.z > blockCenter.z) {
+                            player.Position.z += overlapZ;
+                        } else {
+                            player.Position.z -= overlapZ;
+                        }
+                    }
+                    UpdatePlayerBoundingBox(&player);
+                }
+            }
+        }
+
+        UpdatePlayerBoundingBox(&player);
+
         UpdatePlayerOnServer(player, &gameServer);
         
         BeginDrawing();
@@ -164,15 +216,11 @@ int main() {
 
         EndMode3D();
 
-        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z);
-
         DrawText(worldInfo, 25, 25, 24, WHITE);
         DrawText(playerInfo, 25, 120, 24, WHITE);
 
-        Block *floorBlock = GetFloorBlock(&world, &player);
-
         if (!floorBlock->IsAir) {
-            DrawText(floorBlock->Name, 25, 320, 25, WHITE);
+            DrawText(floorBlock->Name, 25, 354, 25, WHITE);
         }
 
         EndDrawing();

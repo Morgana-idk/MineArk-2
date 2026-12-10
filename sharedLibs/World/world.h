@@ -82,4 +82,6 @@ void GenerateNewChunks(const World *world);
 
 Block *GetFloorBlock(const World *world, const Player *Player);
 
+void UpdatePlayerBoundingBox(Player *player);
+
 #endif

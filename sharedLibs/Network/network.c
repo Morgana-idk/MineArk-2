@@ -8,7 +8,7 @@
 
 Player NULLPlayer = (Player){0};
 
-unsigned char GeneratePlayer(const char *Name, Player *player) {
+unsigned char GeneratePlayer(const char *Name, Player *player, Vector3 Position) {
 
     if (player->ID == 0) {
         Mesh Model = GenMeshCube(0.9, 1.8, 0.9);
@@ -27,11 +27,16 @@ unsigned char GeneratePlayer(const char *Name, Player *player) {
 
         unsigned int ID = 1111 + rand() % (9999 - 1111 + 1);
 
-        player->Position = (Vector3){0, 1.4, 3};
+        player->Position = Position;
         player->Name = strdup(Name);
         player->ID = ID;
         player->PlayerModel = Model;
         player->WalkSpeed = 2.65f;
+        player->PlayerChunk = -1;
+        player->PlayerBoundingBox = (BoundingBox){
+            .min = {player->Position.x - 0.45, player->Position.y - 0.9, player->Position.z - 0.45},
+            .max = {player->Position.x + 0.45, player->Position.y + 0.9, player->Position.z + 0.45}
+        };
 
         return 1;
     }
@@ -112,5 +117,9 @@ void UpdatePlayerOnServer(const Player player, GameServer *gameServer) {
         target->Name = player.Name;
         target->Position = player.Position;
         target->WalkSpeed = player.WalkSpeed;
+        target->PlayerBoundingBox = (BoundingBox){
+            .min = {player.Position.x - 0.45, player.Position.y - 0.9, player.Position.z - 0.45},
+            .max = {player.Position.x + 0.45, player.Position.y + 0.9, player.Position.z + 0.45}
+        };
     }
 }
