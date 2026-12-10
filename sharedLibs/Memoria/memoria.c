@@ -10,7 +10,7 @@
 bool AtlasCarregado = false;
 
 void limparMemoria(const World *world) {
-    for (int i = 0; i < world->Size; i++) {
+    for (unsigned int i = 0; i < world->Size; i++) {
         free(world->Chunks[i].Blocks);
     }
 }

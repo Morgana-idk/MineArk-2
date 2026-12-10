@@ -1,28 +1,37 @@
 #include "raylib.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "network.h"
 
 #define SERVER_CAPACITY 20
+
+Player NULLPlayer = (Player){0};
 
 unsigned char GeneratePlayer(const char *Name, Player *player) {
 
     if (player->ID == 0) {
         Mesh Model = GenMeshCube(0.9, 1.8, 0.9);
 
-        for (unsigned int vertex = 0; vertex < (4 * 6); vertex++) {
-            Model.colors[vertex] = 255;
-            Model.colors[vertex + 1] = 100;
-            Model.colors[vertex + 2] = 100;
-            Model.colors[vertex + 3] = 255;
+        Model.colors = calloc(Model.vertexCount * 4, sizeof(unsigned char));
+
+        for (unsigned int vertex = 0; vertex < (unsigned int)Model.vertexCount; vertex++) {
+            unsigned int index = vertex * 4;
+
+            Model.colors[index] = 255;
+            Model.colors[index + 1] = 255;
+            Model.colors[index + 2] = 255;
+            Model.colors[index + 3] = 255;
         }
+        srand(time(NULL));
 
         unsigned int ID = 1111 + rand() % (9999 - 1111 + 1);
 
-        player->Position = (Vector3){0};
+        player->Position = (Vector3){0, 1.4, 3};
         player->Name = strdup(Name);
         player->ID = ID;
         player->PlayerModel = Model;
+        player->WalkSpeed = 2.65f;
 
         return 1;
     }
@@ -44,7 +53,21 @@ unsigned char GenerateGameServer(unsigned int Port, const char *IP, GameServer *
     return 0;
 }
 
-unsigned char AddPlayerOnServer(const Player player, const GameServer *gameServer) {
+Player *SearchPlayerOnServer(unsigned int PlayerID, GameServer *gameServer) {
+    if (gameServer->Port != 0 && PlayerID != 0) {
+        for (unsigned int i = 0; i < gameServer->Size; i++) {
+            Player *target = &gameServer->Players[i];
+
+            if (target->ID == PlayerID) {
+                return target;
+            }
+        }
+    }
+
+    return &NULLPlayer;
+}
+
+unsigned char AddPlayerOnServer(const Player player, GameServer *gameServer) {
     if (gameServer->Size < 20) {
         bool Logged = false;
 
@@ -56,6 +79,7 @@ unsigned char AddPlayerOnServer(const Player player, const GameServer *gameServe
 
         if (!Logged) {
             gameServer->Players[gameServer->Size] = player;
+            gameServer->Size++;
             return 1;
         }
     }
@@ -63,16 +87,30 @@ unsigned char AddPlayerOnServer(const Player player, const GameServer *gameServe
     return 0;
 }
 
-unsigned char RemovePlayerOnServer(unsigned int PlayerID, const GameServer *gameServer) {
+unsigned char RemovePlayerOnServer(unsigned int PlayerID, GameServer *gameServer) {
     for (unsigned int i = 0; i < gameServer->Size; i++) {
         Player target = gameServer->Players[i];
 
         if (target.ID == PlayerID) {
             gameServer->Players[i] = gameServer->Players[gameServer->Size - 1];
             gameServer->Players[gameServer->Size - 1] = (Player){0};
+            gameServer->Size--;
             return 1;
         }
     }
 
     return 0;
+}
+
+void UpdatePlayerOnServer(const Player player, GameServer *gameServer) {
+    Player *target = SearchPlayerOnServer(player.ID, gameServer);
+
+    if (target->ID != 0 && target->ID == player.ID) {
+        
+        target->ID = player.ID;
+        target->PlayerModel = player.PlayerModel;
+        target->Name = player.Name;
+        target->Position = player.Position;
+        target->WalkSpeed = player.WalkSpeed;
+    }
 }

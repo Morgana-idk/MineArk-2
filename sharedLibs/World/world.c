@@ -7,7 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
-Block Air = (Block){-1, "", {}, -1, {}, true, {}};
+Block Air = (Block){-1, "", {}, -1, {}, true, {}, {}};
 
 
 const char *GetBlockNameByID(int ID) {
@@ -16,9 +16,6 @@ const char *GetBlockNameByID(int ID) {
 }
 
 Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
-    AmbientOcclusion AO = (AmbientOcclusion){0};
-
-
     return (Block){
         ID,
         GetBlockNameByID(ID),
@@ -26,7 +23,11 @@ Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
         ChunkMom,
         (ShadowedFaces){0},
         false,
-        AO
+        (AmbientOcclusion){0},
+        (BoundingBox){
+            .min = {-0.5, -0.5, -0.5},
+            .max = {0.5, 0.5, 0.5}
+        }
     };
 }
 
@@ -88,7 +89,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 0);
     world.Chunks[0].Size++;
 
-    for (int i = 0; i < world.Size; i++) {
+    for (unsigned int i = 0; i < world.Size; i++) {
         Chunk *chunk = &world.Chunks[i];
 
         GenerateChunkMesh(chunk, Atlas, &world);
@@ -98,22 +99,36 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
 }
 
 void DrawWorld(const World *world, Material *Material) {
-    for (int i = 0; i < world->Size; i++) {
+    for (unsigned int i = 0; i < world->Size; i++) {
         DrawMesh(world->Chunks[i].Mesh, *Material, MatrixIdentity());
+        DrawBoundingBox(world->Chunks[i].Blocks[50].BlockBoundingBox, RED);
     }
+}
 
+void DrawPlayers(const GameServer *gameServer) {
+    if (gameServer->Size > 0) {
+        for (unsigned int i = 0; i < gameServer->Size; i++) {
+            Player target = gameServer->Players[i];
+
+            Material PlayerMaterial = LoadMaterialDefault();
+            PlayerMaterial.maps[MATERIAL_MAP_DIFFUSE].color = RED;
+            Matrix transform = MatrixTranslate(target.Position.x, target.Position.y, target.Position.z);
+
+            DrawMesh(target.PlayerModel, PlayerMaterial, transform);
+        }
+    }
 }
 
 void IsBlocksShadowed(const World *world) {
     Vector3 *lightDir = world->lightDir;
 
-    for (int k = 0; k < world->Size; k++) {
-        for (int r = 0; r < world->Chunks[k].Size; r++) {
+    for (unsigned int k = 0; k < world->Size; k++) {
+        for (unsigned int r = 0; r < world->Chunks[k].Size; r++) {
             Block *actualBlock = &world->Chunks[k].Blocks[r];
             Vector3 actualP = actualBlock->Position;
 
-            for (int i = 0; i < world->Size; i++) {
-                for (int j = 0; j < world->Chunks[i].Size; j++) {
+            for (unsigned int i = 0; i < world->Size; i++) {
+                for (unsigned int j = 0; j < world->Chunks[i].Size; j++) {
                     Block other = world->Chunks[i].Blocks[j];
                     Vector3 otherP = other.Position;
 
@@ -158,8 +173,8 @@ void IsBlocksShadowed(const World *world) {
 
 
 Block *GetBlockProperties(const World *world, Vector3 Position) {
-    for (int i = 0; i < world->Size; i++) {
-        for (int j = 0; j < world->Chunks[i].Size; j++) {
+    for (unsigned int i = 0; i < world->Size; i++) {
+        for (unsigned int j = 0; j < world->Chunks[i].Size; j++) {
             if (Vector3Equals(world->Chunks[i].Blocks[j].Position, Position) == 1) {
                 return &world->Chunks[i].Blocks[j];
             }
@@ -222,7 +237,7 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world) {
     Chunk->Mesh.indices = calloc(maxIndexCount, sizeof(unsigned short));
 
 
-    for (int i = 0; i < Chunk->Size; i++) {
+    for (unsigned int i = 0; i < Chunk->Size; i++) {
         Block *block = &Chunk->Blocks[i];
 
         // VERTEX ------------------------------
@@ -391,7 +406,6 @@ bool IsFaceVisible(const World *world, Block *block, Vector3 normal) {
 }
 
 Block *GetFloorBlock(const World *world, const Player *Player) {
-    Vector3 RoundedPosition = {roundf(Player->Position.x), roundf(Player->Position.y), roundf(Player->Position.z)};
-
-    return GetBlockProperties(world, Vector3Subtract(RoundedPosition, (Vector3){0, 1, 0}));
+    Vector3 RoundedPosition = {roundf(Player->Position.x), roundf(Player->Position.y - 1), roundf(Player->Position.z)};
+    return GetBlockProperties(world, RoundedPosition);
 }

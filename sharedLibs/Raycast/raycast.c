@@ -13,8 +13,8 @@ bool Raycast(Vector3 Origin, Vector3 Direction, int Scale, const World *world, b
             printf("RayFinalPosition = %.1f, %.1f, %.1f\n", rayFinalPosition.x, rayFinalPosition.y, rayFinalPosition.z);
         }
 
-        for (int i = 0; i < world->Size; i++) {
-            for (int j = 0; j < world->Chunks[i].Size; j++) {
+        for (unsigned int i = 0; i < world->Size; i++) {
+            for (unsigned int j = 0; j < world->Chunks[i].Size; j++) {
                 if (Vector3Equals(world->Chunks[i].Blocks[j].Position, rayFinalPosition) == 1) {
                     if (debug) {
                         printf("Raio atingiu bloco!\n");

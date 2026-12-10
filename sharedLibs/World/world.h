@@ -25,6 +25,8 @@ typedef struct Block {
     ShadowedFaces ShadowedFaces;
     bool IsAir;
     AmbientOcclusion AO;
+
+    BoundingBox BlockBoundingBox;
 } Block;
 
 typedef struct BlockList {
@@ -63,6 +65,8 @@ Block GenerateBlock(int ID, Vector3 Position, int ChunkMom);
 const char *GetBlockNameByID(int ID);
 
 void DrawWorld(const World *world, Material *Material);
+
+void DrawPlayers(const GameServer *gameServer);
 
 void IsBlocksShadowed(const World *world);
 

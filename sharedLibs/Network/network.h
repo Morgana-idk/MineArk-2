@@ -9,6 +9,8 @@ typedef struct Player {
     const char *Name;
     Mesh PlayerModel;
     unsigned int ID;
+
+    float WalkSpeed;
 } Player;
 
 typedef struct GameServer {
@@ -23,7 +25,11 @@ unsigned char GeneratePlayer(const char *Name, Player *player);
 
 unsigned char GenerateGameServer(unsigned int Port, const char *IP, GameServer *gameServer);
 
-unsigned char AddPlayerOnServer(const Player player, const GameServer *gameServer);
-unsigned char RemovePlayerOnServer(unsigned int PlayerID, const GameServer *gameServer);
+Player *SearchPlayerOnServer(unsigned int PlayerID, GameServer *gameServer);
+
+unsigned char AddPlayerOnServer(const Player player, GameServer *gameServer);
+unsigned char RemovePlayerOnServer(unsigned int PlayerID, GameServer *gameServer);
+
+void UpdatePlayerOnServer(const Player player, GameServer *gameServer);
 
 #endif
