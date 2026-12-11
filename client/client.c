@@ -4,6 +4,7 @@
 #include <raylib.h>
 #include <raymath.h>
 #include "../sharedLibs/World/world.h"
+#include "../sharedLibs/World/Chunk/chunk.h"
 #include "../sharedLibs/Memoria/memoria.h"
 #include "../sharedLibs/Network/network.h"
 #include <enet/enet.h>
@@ -46,7 +47,7 @@ int main() {
 
 
 
-    const World world = GenerateWorld(&TextureAtlas, &lightDir);
+    World world = GenerateWorld(&TextureAtlas, &lightDir);
 
     int blocos = 0;
 
@@ -156,7 +157,7 @@ int main() {
 
         UpdatePlayerBoundingBox(&player);
 
-        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: %d\nSpeed Y: %0.1f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, player.PlayerChunk, SpeedY);
+        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: \nSpeed Y: %0.1f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, SpeedY);
 
         Block *floorBlock = GetFloorBlock(&world, &player);
 
@@ -166,45 +167,47 @@ int main() {
 
         GetPlayerChunk(&world, &player);
 
-        if (player.PlayerChunk != -1) {
-            for (unsigned int i = 0; i < world.Chunks[player.PlayerChunk].Size; i++) {
-                Block BlockTarget = world.Chunks[player.PlayerChunk].Blocks[i];
+        if (player.PlayerChunks.Size > 0) {
+            for (unsigned int i = 0; i < player.PlayerChunks.Size; i++) {
+                for (unsigned int j = 0; j < player.PlayerChunks.Chunks[i].Size; j++) {
+                    Block BlockTarget = player.PlayerChunks.Chunks[i].Blocks[j];
 
-                if (CheckCollisionBoxes(player.PlayerBoundingBox, BlockTarget.BlockBoundingBox)) {
-                    BoundingBox Pbox = player.PlayerBoundingBox;
-                    BoundingBox Bbox = BlockTarget.BlockBoundingBox;
+                    if (CheckCollisionBoxes(player.PlayerBoundingBox, BlockTarget.BlockBoundingBox)) {
+                        BoundingBox Pbox = player.PlayerBoundingBox;
+                        BoundingBox Bbox = BlockTarget.BlockBoundingBox;
 
-                    float overlapX = min(Pbox.max.x, Bbox.max.x) - max(Pbox.min.x, Bbox.min.x);
-                    float overlapY = min(Pbox.max.y, Bbox.max.y) - max(Pbox.min.y, Bbox.min.y);
-                    float overlapZ = min(Pbox.max.z, Bbox.max.z) - max(Pbox.min.z, Bbox.min.z);
+                        float overlapX = min(Pbox.max.x, Bbox.max.x) - max(Pbox.min.x, Bbox.min.x);
+                        float overlapY = min(Pbox.max.y, Bbox.max.y) - max(Pbox.min.y, Bbox.min.y);
+                        float overlapZ = min(Pbox.max.z, Bbox.max.z) - max(Pbox.min.z, Bbox.min.z);
 
-                    Vector3 playerCenter = Vector3Scale(Vector3Add(Pbox.min, Pbox.max), 0.5);
-                    Vector3 blockCenter = Vector3Scale(Vector3Add(Bbox.min, Bbox.max), 0.5);
+                        Vector3 playerCenter = Vector3Scale(Vector3Add(Pbox.min, Pbox.max), 0.5);
+                        Vector3 blockCenter = Vector3Scale(Vector3Add(Bbox.min, Bbox.max), 0.5);
 
-                    if (overlapX < overlapY && overlapX < overlapZ) {
-                        if (playerCenter.x > blockCenter.x) {
-                            player.Position.x += overlapX;
-                        } else {
-                            player.Position.x -= overlapX;
+                        if (overlapX < overlapY && overlapX < overlapZ) {
+                            if (playerCenter.x > blockCenter.x) {
+                                player.Position.x += overlapX;
+                            } else {
+                                player.Position.x -= overlapX;
+                            }
                         }
-                    }
-                    else if (overlapY < overlapZ) {
-                        if (playerCenter.y > blockCenter.y) {
-                            player.Position.y += overlapY;
-                            SpeedY = 0.0f;
-                            player.IsGrounded = true;
-                        } else {
-                            player.Position.y -= overlapY;
+                        else if (overlapY < overlapZ) {
+                            if (playerCenter.y > blockCenter.y) {
+                                player.Position.y += overlapY;
+                                SpeedY = 0.0f;
+                                player.IsGrounded = true;
+                            } else {
+                                player.Position.y -= overlapY;
+                            }
                         }
-                    }
-                    else {
-                        if (playerCenter.z > blockCenter.z) {
-                            player.Position.z += overlapZ;
-                        } else {
-                            player.Position.z -= overlapZ;
+                        else {
+                            if (playerCenter.z > blockCenter.z) {
+                                player.Position.z += overlapZ;
+                            } else {
+                                player.Position.z -= overlapZ;
+                            }
                         }
+                        UpdatePlayerBoundingBox(&player);
                     }
-                    UpdatePlayerBoundingBox(&player);
                 }
             }
         }
@@ -214,9 +217,15 @@ int main() {
         } else {
             EyesPos = Vector3Add(player.Position, (Vector3){0, 2, 0});
         }
+
+        if (player.Position.y < -3) {
+            player.Position.y = 5;
+        }
     
         camera.position = EyesPos;
         camera.target = Vector3Add(camera.position, direction);
+
+        GenerateNewChunks(&world, &player, &TextureAtlas);
 
         UpdatePlayerBoundingBox(&player);
 
@@ -247,7 +256,7 @@ int main() {
     CloseWindow();
 
     UnloadShader(lighthing);
-    limparMemoria(&world);
+    limparMemoria(&world, &gameServer);
 
     return 0;
 }

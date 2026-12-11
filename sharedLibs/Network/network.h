@@ -2,19 +2,10 @@
 #define NETWORK_H
 
 #include <raylib.h>
+#include "../World/Chunk/chunk.h"
 #include <enet/enet.h>
+#include "Player/player.h"
 
-typedef struct Player {
-    Vector3 Position;
-    const char *Name;
-    Mesh PlayerModel;
-    unsigned int ID;
-
-    float WalkSpeed;
-    BoundingBox PlayerBoundingBox;
-    int PlayerChunk;
-    bool IsGrounded;
-} Player;
 
 typedef struct GameServer {
     Player *Players;

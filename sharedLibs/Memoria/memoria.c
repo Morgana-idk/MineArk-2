@@ -2,26 +2,37 @@
 #include <raylib.h>
 #include <stdlib.h>
 #include "../World/world.h"
+#include "../Network/network.h"
 
 
 #define ACTUAL_TEXTURES 2
 
 bool AtlasCarregado = false;
 
-void limparMemoria(const World *world) {
+void limparMemoria(const World *world, GameServer *gameServer) {
     for (unsigned int i = 0; i < world->Size; i++) {
         free(world->Chunks[i].Blocks);
+        free(world->Chunks[i].Mesh.vertices);
+        free(world->Chunks[i].Mesh.texcoords);
+        free(world->Chunks[i].Mesh.normals);
+        free(world->Chunks[i].Mesh.colors);
+        free(world->Chunks[i].Mesh.indices);
     }
-}
 
-AtlasInfo BuildAtlas() {
-    return (AtlasInfo){0};
-}
+    free(world->Chunks);
 
+    for (unsigned int i = 0; i < gameServer->Size; i++) {
+        Player *player = &gameServer->Players[i];
+
+        free(player->PlayerChunks.Chunks);
+    }
+
+    free(gameServer->Players);
+}
 AtlasInfo LoadResources() {
     if (AtlasCarregado) return (AtlasInfo){0};
 
-    AtlasInfo Atlas = BuildAtlas();
+    AtlasInfo Atlas = (AtlasInfo){0};
 
     Image atlasImagem = GenImageColor(256, 256, BLACK);
 

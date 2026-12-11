@@ -4,6 +4,7 @@
 #define ACTUAL_TEXTURES 2
 
 #include <raylib.h>
+#include "../Network/network.h"
 
 typedef struct World World;
 
@@ -13,10 +14,8 @@ typedef struct {
     Texture2D TextureAtlas;
 } AtlasInfo;
 
-void limparMemoria(const World *world);
+void limparMemoria(const World *world, GameServer *gameServer);
 
 AtlasInfo LoadResources();
-
-AtlasInfo BuildAtlas();
 
 #endif

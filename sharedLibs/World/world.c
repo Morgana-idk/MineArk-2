@@ -3,10 +3,9 @@
 #include "world.h"
 #include "../Memoria/memoria.h"
 #include "../Network/network.h"
-#include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
-#include "../Math/math.h"
+#include "Chunk/chunk.h"
 #include <raymath.h>
 
 Block Air = (Block){-1, "", {}, -1, {}, true, {}, {}};
@@ -41,8 +40,8 @@ Chunk GenerateChunk(int ID, Vector3 Position) {
     chunk.Position = Position;
     chunk.GameState = 0;
     chunk.ChunkBoundingBox = (BoundingBox){
-        .min = {Position.x - 8, Position.y - 128, Position.z - 8},
-        .max = {Position.x + 8, Position.x + 128, Position.x + 8}
+        .min = {Position.x - 8.5, Position.y - 128, Position.z - 8.5},
+        .max = {Position.x + 7.5, Position.y + 128, Position.z + 7.5}
     };
 
     for (int x = -8; x < 8; x++) {
@@ -108,7 +107,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
 void DrawWorld(const World *world, Material *Material) {
     for (unsigned int i = 0; i < world->Size; i++) {
         DrawMesh(world->Chunks[i].Mesh, *Material, MatrixIdentity());
-        DrawBoundingBox(world->Chunks[i].Blocks[50].BlockBoundingBox, RED);
+        DrawBoundingBox(world->Chunks[i].Blocks[128].BlockBoundingBox, RED);
         DrawBoundingBox(world->Chunks[i].ChunkBoundingBox, ORANGE);
     }
 }
@@ -227,7 +226,7 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners) 
     return neighbors;
 }
 
-void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, World *world) {
+void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world) {
     IsBlocksShadowed(world);
 
     unsigned int vertexCount = 0;
@@ -430,17 +429,60 @@ void GetPlayerChunk(const World *world, Player *player) {
     for (unsigned int i = 0; i < world->Size; i++) {
         Chunk ChunkTarget = world->Chunks[i];
         if (CheckCollisionBoxes(player->PlayerBoundingBox, ChunkTarget.ChunkBoundingBox)) {
-            BoundingBox Pbox = player->PlayerBoundingBox;
-            BoundingBox Cbox = ChunkTarget.ChunkBoundingBox;
+            if (player->PlayerChunks.Size > 0) {
+                for (unsigned int j = 0; j < player->PlayerChunks.Size; j++) {
+                    if (ChunkTarget.ChunkID == player->PlayerChunks.Chunks[j].ChunkID) {
+                        continue;
+                    }
+                }
+            }
 
-            float overlapX = min(Pbox.max.x, Cbox.max.x) - max(Pbox.min.x, Cbox.min.x);
-            float overlapZ = min(Pbox.max.z, Cbox.max.z) - max(Pbox.min.z, Cbox.min.z);
-
-            if (overlapX > 0.5f || overlapZ > 0.5f) {
-                player->PlayerChunk = ChunkTarget.ChunkID + 1;
-                return;
+            if (player->PlayerChunks.Size < 5) {
+                player->PlayerChunks.Chunks[player->PlayerChunks.Size] = ChunkTarget;
+                player->PlayerChunks.Size++;
+            }
+        } else {
+            if (player->PlayerChunks.Size > 0) {
+                for (unsigned int j = 0; j < player->PlayerChunks.Size; j++) {
+                    if (ChunkTarget.ChunkID == player->PlayerChunks.Chunks[j].ChunkID) {
+                        player->PlayerChunks.Chunks[j] = player->PlayerChunks.Chunks[player->PlayerChunks.Size - 1];
+                        player->PlayerChunks.Chunks[player->PlayerChunks.Size - 1] = (Chunk){0};
+                        player->PlayerChunks.Size--;
+                    }
+                }
             }
         }
         continue;
+    }
+}
+
+
+void GenerateNewChunks(World *world, Player *player, AtlasInfo *Atlas) {
+    if (player->PlayerChunks.Size <= 0) return;
+    for (unsigned int i = 0; i < player->PlayerChunks.Size; i++) {
+        Chunk targetChunk = player->PlayerChunks.Chunks[i];
+
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                Vector3 finalPosition = Vector3Add(targetChunk.Position, (Vector3){x * 16, 0, z * 16});
+                bool CanGenerate = true;
+
+                for (unsigned int j = 0; j < world->Size; j++) {
+                    if (Vector3Equals(finalPosition, world->Chunks[j].Position) == 1) {
+                        CanGenerate = false;
+                        break;
+                    }
+                }
+
+                if (CanGenerate) {
+                    Chunk NewChunk = GenerateChunk(world->Size, finalPosition);
+
+                    world->Chunks[world->Size] = NewChunk;
+                    world->Size++;
+
+                    GenerateChunkMesh(&world->Chunks[world->Size - 1], Atlas, world);
+                }
+            }
+        }
     }
 }

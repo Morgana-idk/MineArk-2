@@ -2,7 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include "network.h"
+#include "Player/player.h"
 
 #define SERVER_CAPACITY 20
 
@@ -32,7 +34,12 @@ unsigned char GeneratePlayer(const char *Name, Player *player, Vector3 Position)
         player->ID = ID;
         player->PlayerModel = Model;
         player->WalkSpeed = 2.65f;
-        player->PlayerChunk = -1;
+        player->PlayerChunks = (ChunkList){calloc(5, sizeof(Chunk)), 0};
+
+        if (player->PlayerChunks.Chunks == NULL) {
+            return 0;
+        }
+
         player->PlayerBoundingBox = (BoundingBox){
             .min = {player->Position.x - 0.45, player->Position.y - 0.9, player->Position.z - 0.45},
             .max = {player->Position.x + 0.45, player->Position.y + 0.9, player->Position.z + 0.45}
