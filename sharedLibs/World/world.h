@@ -9,6 +9,7 @@
 #include "Chunk/chunk.h"
 #include "../Network/Player/player.h"
 #include "../Network/network.h"
+#include <stdint.h>
 
 typedef struct World {
     Chunk *Chunks;
@@ -16,6 +17,8 @@ typedef struct World {
 
     Vector3 *lightDir;
     float Gravity;
+    unsigned int Limit;
+    unsigned int *Indexes;
 } World;
 
 
@@ -33,7 +36,7 @@ void DrawPlayers(const GameServer *gameServer);
 
 void IsBlocksShadowed(const World *world);
 
-Block *GetBlockProperties(const World *world, Vector3 Position);
+Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPosition);
 
 BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners);
 
@@ -48,5 +51,9 @@ void UpdatePlayerBoundingBox(Player *player);
 void GetPlayerChunk(const World *world, Player *player);
 
 void GenerateNewChunks(World *world, Player *Player, AtlasInfo *Atlas);
+
+void ReallocWorldChunks(World *world);
+
+Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world);
 
 #endif

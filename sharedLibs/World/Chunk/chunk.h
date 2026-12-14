@@ -46,6 +46,7 @@ typedef struct Chunk {
     -------------------*/
 
     BoundingBox ChunkBoundingBox;
+    bool Exists;
 } Chunk;
 
 typedef struct ChunkList {

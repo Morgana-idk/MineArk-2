@@ -31,7 +31,6 @@ int main() {
     SetTargetFPS(60);
 
 
-
     AtlasInfo TextureAtlas = LoadResources();
     Material AtlasMaterial = LoadMaterialDefault();
 
@@ -53,9 +52,7 @@ int main() {
 
     for (unsigned int i = 0; i < world.Size; i++) blocos += world.Chunks[i].Size;
     char worldInfo[50];
-    char playerInfo[150];
-
-    snprintf(worldInfo, sizeof(worldInfo), "Worlds: 1\nChunks: %d\nBlocks: %d", world.Size, blocos);
+    char playerInfo[200];
 
     DisableCursor();
 
@@ -80,8 +77,6 @@ int main() {
 
     float sensitivity = 0.003f;
 
-    Vector3 movement = {0};
-
     float friction = 0.7;
 
     bool ThirdPerson = false;
@@ -89,6 +84,7 @@ int main() {
     float SpeedY = 0.0f;
 
     while (!WindowShouldClose()) {
+        Vector3 movement = {0};
 
         Vector2 MouseDelta = GetMouseDelta();
         float FrameTime = GetFrameTime();
@@ -119,6 +115,12 @@ int main() {
 
         direction = Vector3Normalize(direction);
 
+        GetPlayerChunk(&world, &player);
+        bool CollidedHorizontally = false;
+
+        UpdatePlayerBoundingBox(&player);
+
+
         if (IsKeyDown(KEY_W)) {
             movement = Vector3Add(movement, forward);
         }
@@ -135,6 +137,14 @@ int main() {
             movement = Vector3Add(movement, right);
         }
 
+        if (!IsKeyDown(KEY_W) && !IsKeyDown(KEY_A) && !IsKeyDown(KEY_S) && !IsKeyDown(KEY_D)) {
+            player.WalkSpeed -= 2.0f;
+        } else {
+            player.WalkSpeed += 2.89f;
+        }
+
+        if (player.WalkSpeed < 0.0f) player.WalkSpeed = 0.0f;
+
         if (IsKeyPressed(KEY_F5)) {
             ThirdPerson = !ThirdPerson;
         }
@@ -144,28 +154,35 @@ int main() {
             player.IsGrounded = false;
         }
 
-        movement = Vector3Scale(movement, friction);
-        SpeedY -= world.Gravity * FrameTime;
-
-        if (SpeedY < -68.4) {
-            SpeedY = -68.4;
-        }
-
-        player.Position = Vector3Add(player.Position, Vector3Scale(movement, player.WalkSpeed * FrameTime));
-        player.Position.y += SpeedY * FrameTime;
-        Vector3 EyesPos;
-
-        UpdatePlayerBoundingBox(&player);
-
-        snprintf(playerInfo, sizeof(playerInfo), "Loaded Player with SUCESS!\n\nPlayer name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nPlayer chunk: \nSpeed Y: %0.1f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, SpeedY);
-
         Block *floorBlock = GetFloorBlock(&world, &player);
 
         if (floorBlock->IsAir) {
             player.IsGrounded = false;
         }
 
-        GetPlayerChunk(&world, &player);
+        if (player.IsGrounded) {
+            friction = 0.9f;
+        } else {
+            friction = 0.96f;
+        }
+
+        if (player.WalkSpeed > 5.15f) player.WalkSpeed = 5.15f;
+
+        movement = Vector3Scale(movement, friction);
+        player.WalkSpeed = player.WalkSpeed * friction;
+
+        if (!player.IsGrounded) {
+            SpeedY -= world.Gravity * FrameTime;
+        }
+
+        if (SpeedY < -68.4) {
+            SpeedY = -68.4;
+        }
+
+        player.Position.x += (movement.x * player.WalkSpeed * FrameTime);
+        player.Position.y += SpeedY * FrameTime;
+        player.Position.z += (movement.z * player.WalkSpeed) * FrameTime;
+        Vector3 EyesPos;
 
         if (player.PlayerChunks.Size > 0) {
             for (unsigned int i = 0; i < player.PlayerChunks.Size; i++) {
@@ -189,6 +206,8 @@ int main() {
                             } else {
                                 player.Position.x -= overlapX;
                             }
+
+                            // player.WalkSpeed = 0.0f;
                         }
                         else if (overlapY < overlapZ) {
                             if (playerCenter.y > blockCenter.y) {
@@ -205,12 +224,21 @@ int main() {
                             } else {
                                 player.Position.z -= overlapZ;
                             }
+                            
+                            // player.WalkSpeed = 0.0f;
                         }
+
                         UpdatePlayerBoundingBox(&player);
                     }
                 }
             }
         }
+
+        UpdatePlayerBoundingBox(&player);
+
+
+        snprintf(playerInfo, sizeof(playerInfo), "Player name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nSpeed Y: %0.2f\nCollided: %d\nPlayer WalkSpeed: %0.2f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, SpeedY, CollidedHorizontally, player.WalkSpeed);
+        snprintf(worldInfo, sizeof(worldInfo), "Worlds: 1\nChunks: %d\nBlocks: %d", world.Size, blocos);
 
         if (!ThirdPerson) {
             EyesPos = Vector3Add(player.Position, (Vector3){0, 0.65, 0});
@@ -224,6 +252,8 @@ int main() {
     
         camera.position = EyesPos;
         camera.target = Vector3Add(camera.position, direction);
+
+        ReallocWorldChunks(&world);
 
         GenerateNewChunks(&world, &player, &TextureAtlas);
 
@@ -247,11 +277,12 @@ int main() {
         DrawText(playerInfo, 25, 120, 24, WHITE);
 
         if (!floorBlock->IsAir) {
-            DrawText(floorBlock->Name, 25, 378, 25, WHITE);
+            DrawText(floorBlock->Name, 25, 402, 25, WHITE);
         }
 
         EndDrawing();
     }
+
 
     CloseWindow();
 

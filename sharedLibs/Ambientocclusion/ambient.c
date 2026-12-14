@@ -76,9 +76,13 @@ int CalcAO(Block *block, unsigned int face, unsigned int vertex, const World *wo
     Vector3 side2Pos = Vector3Add(block->Position, side2Offset);
     Vector3 cornerPos = Vector3Add(block->Position, cornerOffset);
 
-    side1 = (!GetBlockProperties(world, side1Pos)->IsAir);
-    side2 = (!GetBlockProperties(world, side2Pos)->IsAir);
-    corner = (!GetBlockProperties(world, cornerPos)->IsAir);
+    Chunk *side1C = GetChunkByBlockPos(side1Pos, world);
+    Chunk *side2C = GetChunkByBlockPos(side2Pos, world);
+    Chunk *cornerC = GetChunkByBlockPos(cornerPos, world);
+
+    side1 = (!GetBlockProperties(world, side1Pos, side1C->Position)->IsAir);
+    side2 = (!GetBlockProperties(world, side2Pos, side2C->Position)->IsAir);
+    corner = (!GetBlockProperties(world, cornerPos, cornerC->Position)->IsAir);
 
     if (side1 && side2) {
         return 0;
