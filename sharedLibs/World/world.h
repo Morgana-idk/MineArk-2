@@ -56,4 +56,7 @@ void ReallocWorldChunks(World *world);
 
 Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world);
 
+void LCTC(uint32_t *Index, World *world, Chunk chunk);
+void LCTB(uint32_t *Index, World *world, Block block, unsigned int ChunkIndex);
+
 #endif

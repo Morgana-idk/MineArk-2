@@ -24,6 +24,7 @@ void Rehash(World *world) {
         Chunk chunkTarget = world->Chunks[world->Indexes[i]];
 
         world->Chunks[CalculateChunkHash(chunkTarget.Position, world->Limit)] = chunkTarget;
+        world->Indexes[i] = CalculateChunkHash(chunkTarget.Position, world->Limit);
         world->Chunks[world->Indexes[i]] = (Chunk){0};
     }
 }

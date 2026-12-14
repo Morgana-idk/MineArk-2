@@ -61,6 +61,28 @@ Chunk GenerateChunk(int ID, Vector3 Position) {
     return chunk;
 }
 
+void LCTC(uint32_t *Index, World *world, Chunk chunk) {
+    if (world->Chunks[*Index].Exists) {
+        Index++;
+        LCTC(Index, world, chunk);
+    } else {
+        chunk.ChunkID = *Index;
+        world->Chunks[*Index] = chunk;
+        world->Indexes[world->Size] = *Index;
+        world->Size++;
+    }
+}
+
+void LCTB(uint32_t *Index, World *world, Block block, unsigned int ChunkIndex) {
+    if (!world->Chunks[ChunkIndex].Blocks[*Index].IsAir) {
+        Index++;
+        LCTB(Index, world, block, ChunkIndex);
+    } else {
+        world->Chunks[ChunkIndex].Blocks[*Index] = block;
+        world->Chunks[ChunkIndex].Size++;
+    }
+}
+
 World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     World world = {0};
     world.Chunks = calloc(1000, sizeof(Chunk));
@@ -79,9 +101,8 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
                 z * 16
             };
 
-            world.Chunks[CalculateChunkHash(finalPosition, world.Limit)] = GenerateChunk(world.Size, finalPosition);
-            world.Indexes[world.Size] = CalculateChunkHash(finalPosition, world.Limit);
-            world.Size++;
+            uint32_t GeneratedHash = CalculateChunkHash(finalPosition, world.Limit);
+            LCTC(&GeneratedHash, &world, GenerateChunk(GeneratedHash, finalPosition));
         }
     }
 
@@ -218,7 +239,7 @@ Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPos
     double start = GetTime();
     Chunk *chunkTarget = &world->Chunks[CalculateChunkHash(ChunkPosition, world->Limit)];
 
-    if (chunkTarget->Exists) {
+    if (chunkTarget != NULL && chunkTarget->Exists) {
         for (unsigned int j = 0; j < chunkTarget->Size; j++) {
             if (Vector3Equals(chunkTarget->Blocks[j].Position, Position) == 1) {
                 return &chunkTarget->Blocks[j];
