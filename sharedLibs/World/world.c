@@ -1,5 +1,3 @@
-#include <stddef.h>
-#include <stdint.h>
 #include <math.h>
 #include <stdbool.h>
 #include "world.h"
@@ -70,6 +68,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
     world.lightDir = lightDir;
     world.Gravity = 22.81;
     world.Limit = 1000;
+    world.Indexes = calloc(world.Limit, sizeof(unsigned int));
 
     for (int x = -1; x <= 1; x++) {
         for (int z = -1; z <= 1; z++) {
@@ -86,36 +85,38 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
         }
     }
 
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 4);
-    world.Chunks[4].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 0);
+    world.Chunks[0].Size++;
 
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 4);
-    world.Chunks[4].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 0);
+    world.Chunks[0].Size++;
 
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 4);
-    world.Chunks[4].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 0);
+    world.Chunks[0].Size++;
 
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){2, 1, 4}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){3, 2, 4}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){4, 3, 4}, 4);
-    world.Chunks[4].Size++;
-    world.Chunks[4].Blocks[world.Chunks[4].Size] = GenerateBlock(1, (Vector3){5, 4, 4}, 4);
-    world.Chunks[4].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){2, 1, 4}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){3, 2, 4}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){4, 3, 4}, 0);
+    world.Chunks[0].Size++;
+    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){5, 4, 4}, 0);
+    world.Chunks[0].Size++;
 
     for (unsigned int i = 0; i < world.Size; i++) {
-        Chunk *chunk = &world.Chunks[i];
+        Chunk *chunk = &world.Chunks[world.Indexes[i]];
 
-        GenerateChunkMesh(chunk, Atlas, &world);
+        if (chunk->Exists) {
+            GenerateChunkMesh(chunk, Atlas, &world);
+        }
     }
 
     return world;
@@ -123,9 +124,15 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
 
 void DrawWorld(const World *world, Material *Material) {
     for (unsigned int i = 0; i < world->Size; i++) {
-        DrawMesh(world->Chunks[i].Mesh, *Material, MatrixIdentity());
-        DrawBoundingBox(world->Chunks[i].Blocks[128].BlockBoundingBox, RED);
-        DrawBoundingBox(world->Chunks[i].ChunkBoundingBox, ORANGE);
+        Chunk *chunkTarget = &world->Chunks[world->Indexes[i]];
+
+        if (chunkTarget->Exists) {
+            DrawMesh(chunkTarget->Mesh, *Material, MatrixIdentity());
+            DrawBoundingBox(chunkTarget->Blocks[128].BlockBoundingBox, RED);
+            DrawBoundingBox(chunkTarget->ChunkBoundingBox, ORANGE);
+        } else {
+            return;
+        }
     }
 }
 
@@ -148,13 +155,21 @@ void IsBlocksShadowed(const World *world) {
     Vector3 *lightDir = world->lightDir;
 
     for (unsigned int k = 0; k < world->Size; k++) {
-        for (unsigned int r = 0; r < world->Chunks[k].Size; r++) {
-            Block *actualBlock = &world->Chunks[k].Blocks[r];
+        Chunk *chunkTarget = &world->Chunks[world->Indexes[k]];
+
+        if (!chunkTarget->Exists) return;
+
+        for (unsigned int r = 0; r < chunkTarget->Size; r++) {
+            Block *actualBlock = &chunkTarget->Blocks[r];
             Vector3 actualP = actualBlock->Position;
 
             for (unsigned int i = 0; i < world->Size; i++) {
-                for (unsigned int j = 0; j < world->Chunks[i].Size; j++) {
-                    Block other = world->Chunks[i].Blocks[j];
+                Chunk *chunkTarget2 = &world->Chunks[world->Indexes[i]];
+
+                if (!chunkTarget2->Exists) return;
+
+                for (unsigned int j = 0; j < chunkTarget2->Size; j++) {
+                    Block other = chunkTarget2->Blocks[j];
                     Vector3 otherP = other.Position;
 
                     if (other.ID != 0) {
@@ -424,13 +439,22 @@ bool IsFaceVisible(const World *world, Block *block, Vector3 normal) {
     Vector3 neighborsPos = Vector3Add(block->Position, normal);
     Chunk *neighborChunk = GetChunkByBlockPos(neighborsPos, world);
 
-    return GetBlockProperties(world, neighborsPos, neighborChunk->Position)->IsAir;
+    if (neighborChunk != NULL && neighborChunk->Exists) {
+        return GetBlockProperties(world, neighborsPos, neighborChunk->Position)->IsAir;
+    }
+
+    return true;
 }
 
 Block *GetFloorBlock(const World *world, const Player *Player) {
     Vector3 RoundedPosition = {roundf(Player->Position.x), roundf(Player->Position.y - 1), roundf(Player->Position.z)};
     Chunk *RoundedPositionChunk = GetChunkByBlockPos(RoundedPosition, world);
-    return GetBlockProperties(world, RoundedPosition, RoundedPositionChunk->Position);
+
+    if (RoundedPositionChunk != NULL && RoundedPositionChunk->Exists) {
+        return GetBlockProperties(world, RoundedPosition, RoundedPositionChunk->Position);
+    }
+
+    return &Air;
 }
 
 void UpdatePlayerBoundingBox(Player *player) {
@@ -444,15 +468,16 @@ void GetPlayerChunk(const World *world, Player *player) {
     for (unsigned int i = 0; i < world->Size; i++) {
         Chunk ChunkTarget = world->Chunks[world->Indexes[i]];
         if (CheckCollisionBoxes(player->PlayerBoundingBox, ChunkTarget.ChunkBoundingBox)) {
+            bool CanGenerate = true;
             if (player->PlayerChunks.Size > 0) {
                 for (unsigned int j = 0; j < player->PlayerChunks.Size; j++) {
                     if (ChunkTarget.ChunkID == player->PlayerChunks.Chunks[j].ChunkID) {
-                        continue;
+                        CanGenerate = false;
                     }
                 }
             }
 
-            if (player->PlayerChunks.Size < 5) {
+            if (player->PlayerChunks.Size < 5 && CanGenerate) {
                 player->PlayerChunks.Chunks[player->PlayerChunks.Size] = ChunkTarget;
                 player->PlayerChunks.Size++;
             }
@@ -484,7 +509,8 @@ void GenerateNewChunks(World *world, Player *player, AtlasInfo *Atlas) {
                 bool CanGenerate = true;
 
                 for (unsigned int j = 0; j < world->Size; j++) {
-                    if (Vector3Equals(finalPosition, world->Chunks[j].Position) == 1) {
+                    Chunk *chunkTarget = &world->Chunks[world->Indexes[j]];
+                    if (Vector3Equals(finalPosition, chunkTarget->Position) == 1) {
                         CanGenerate = false;
                         break;
                     }
@@ -506,8 +532,15 @@ void GenerateNewChunks(World *world, Player *player, AtlasInfo *Atlas) {
 
 void ReallocWorldChunks(World *world) {
     if (world->Size > (world->Limit - 100)) {
-        world->Chunks = realloc(world->Chunks, ((world->Limit * 2 > 32000) ? world->Limit + 32000 : world->Limit * 2 * sizeof(Chunk)));
-        world->Limit += (world->Limit * 2 > 32000) ? world->Limit + 32000 : world->Limit * 2;
+        unsigned int newLimit = world->Limit * 2;
+
+        if (newLimit > 32000) {
+            newLimit = world->Limit + 32000;
+        }
+
+        world->Chunks = realloc(world->Chunks, newLimit * sizeof(Chunk));
+        world->Indexes = realloc(world->Indexes, newLimit * sizeof(unsigned int));
+        world->Limit += newLimit;
 
         Rehash(world);
     }
@@ -518,7 +551,7 @@ Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world) {
 
     Chunk *chunk = &world->Chunks[ChunkHash];
 
-    if (chunk->Exists) {
+    if (chunk != NULL && chunk->Exists) {
         return chunk;
     }
 

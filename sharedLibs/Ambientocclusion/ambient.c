@@ -2,6 +2,7 @@
 #include "../World/world.h"
 #include <raylib.h>
 #include <raymath.h>
+#include <unistd.h>
 
 int CalcAO(Block *block, unsigned int face, unsigned int vertex, const World *world) {
     bool side1 = false;
@@ -80,9 +81,9 @@ int CalcAO(Block *block, unsigned int face, unsigned int vertex, const World *wo
     Chunk *side2C = GetChunkByBlockPos(side2Pos, world);
     Chunk *cornerC = GetChunkByBlockPos(cornerPos, world);
 
-    side1 = (!GetBlockProperties(world, side1Pos, side1C->Position)->IsAir);
-    side2 = (!GetBlockProperties(world, side2Pos, side2C->Position)->IsAir);
-    corner = (!GetBlockProperties(world, cornerPos, cornerC->Position)->IsAir);
+    side1 = side1C != NULL && (!GetBlockProperties(world, side1Pos, side1C->Position)->IsAir);
+    side2 = side2C != NULL && (!GetBlockProperties(world, side2Pos, side2C->Position)->IsAir);
+    corner = cornerC != NULL && (!GetBlockProperties(world, cornerPos, cornerC->Position)->IsAir);
 
     if (side1 && side2) {
         return 0;
