@@ -11,15 +11,18 @@ bool AtlasCarregado = false;
 
 void limparMemoria(const World *world, GameServer *gameServer) {
     for (unsigned int i = 0; i < world->Size; i++) {
-        free(world->Chunks[i].Blocks);
-        free(world->Chunks[i].Mesh.vertices);
-        free(world->Chunks[i].Mesh.texcoords);
-        free(world->Chunks[i].Mesh.normals);
-        free(world->Chunks[i].Mesh.colors);
-        free(world->Chunks[i].Mesh.indices);
+        Chunk *chunk = &world->Chunks[world->Indexes[i]];
+        
+        free(chunk->Blocks);
+        free(chunk->Mesh.vertices);
+        free(chunk->Mesh.texcoords);
+        free(chunk->Mesh.normals);
+        free(chunk->Mesh.colors);
+        free(chunk->Mesh.indices);
     }
 
     free(world->Chunks);
+    free(world->Indexes);
 
     for (unsigned int i = 0; i < gameServer->Size; i++) {
         Player *player = &gameServer->Players[i];

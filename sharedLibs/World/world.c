@@ -422,10 +422,10 @@ void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world) {
 
     printf("Mesh calculation: %.2f ms\n", (end - start) * 1000);
 
+    start = GetTime(); */
+
     Chunk->Mesh.vertexCount = vertexCount;
     Chunk->Mesh.triangleCount = indexCount / 3;
-
-    start = GetTime(); */
 
     UploadMesh(&Chunk->Mesh, false);
 
@@ -540,7 +540,7 @@ void ReallocWorldChunks(World *world) {
 
         world->Chunks = realloc(world->Chunks, newLimit * sizeof(Chunk));
         world->Indexes = realloc(world->Indexes, newLimit * sizeof(unsigned int));
-        world->Limit += newLimit;
+        world->Limit = newLimit;
 
         Rehash(world);
     }
