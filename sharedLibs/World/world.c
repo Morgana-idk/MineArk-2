@@ -94,7 +94,7 @@ void LCTB(uint32_t Index, Chunk *chunk, Block block) {
         if (chunk->Blocks[slot].IsAir) {
             chunk->Blocks[slot].Index = slot;
             chunk->Blocks[slot] = block;
-            chunk->Indexes[chunk->Size] = Index;
+            chunk->Indexes[chunk->Size] = slot;
             chunk->Size++;
             return;
         }

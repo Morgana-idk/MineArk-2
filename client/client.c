@@ -184,10 +184,12 @@ int main() {
         player.Position.z += (movement.z * player.WalkSpeed) * FrameTime;
         Vector3 EyesPos;
 
+        UpdatePlayerBoundingBox(&player);
+
         if (player.PlayerChunks.Size > 0) {
             for (unsigned int i = 0; i < player.PlayerChunks.Size; i++) {
                 for (unsigned int j = 0; j < player.PlayerChunks.Chunks[i].Size; j++) {
-                    Block BlockTarget = player.PlayerChunks.Chunks[i].Blocks[j];
+                    Block BlockTarget = player.PlayerChunks.Chunks[i].Blocks[player.PlayerChunks.Chunks[i].Indexes[j]];
 
                     if (CheckCollisionBoxes(player.PlayerBoundingBox, BlockTarget.BlockBoundingBox)) {
                         BoundingBox Pbox = player.PlayerBoundingBox;
