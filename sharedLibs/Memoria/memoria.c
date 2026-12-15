@@ -19,6 +19,7 @@ void limparMemoria(const World *world, GameServer *gameServer) {
         free(chunk->Mesh.normals);
         free(chunk->Mesh.colors);
         free(chunk->Mesh.indices);
+        free(chunk->Indexes);
     }
 
     free(world->Chunks);

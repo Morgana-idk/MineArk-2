@@ -25,9 +25,9 @@ typedef struct World {
 
 World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir);
 
-Chunk GenerateChunk(int ID, Vector3 Position, World *world);
+Chunk GenerateChunk(int ID, Vector3 Position);
 
-Block GenerateBlock(int ID, Vector3 Position, int ChunkMom, unsigned int Index);
+Block GenerateBlock(int ID, Vector3 Position, Chunk *chunk);
 
 const char *GetBlockNameByID(int ID);
 
@@ -59,8 +59,12 @@ Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world);
 
 void LCTC(uint32_t Index, World *world, Chunk chunk, AtlasInfo *Atlas);
 
-void LCTB(uint32_t Index, World *world, Block block, unsigned int ChunkIndex);
+void LCTB(uint32_t Index, Chunk *chunk, Block block);
 
 Chunk *SearchHashChunk(uint32_t Index, const World *world, Vector3 ChunkPos);
+
+Block *SearchHashBlock(uint32_t Index, const Chunk *chunk, Vector3 BlockPos);
+
+void ReallocChunkBlocks(Chunk *chunk);
 
 #endif
