@@ -1,3 +1,6 @@
+#include <complex.h>
+#include <cstddef>
+#include <stdint.h>
 #include <math.h>
 #include <stdbool.h>
 #include "world.h"
@@ -11,7 +14,7 @@
 #include <raymath.h>
 #include <unistd.h>
 
-Block Air = (Block){-1, "", {}, -1, {}, true, {}, {}};
+Block Air = (Block){-1, "", {}, -1, {}, true, {}, {}, 0};
 
 
 const char *GetBlockNameByID(int ID) {
@@ -19,7 +22,7 @@ const char *GetBlockNameByID(int ID) {
     return names[ID];
 }
 
-Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
+Block GenerateBlock(int ID, Vector3 Position, int ChunkMom, unsigned int Index) {
     return (Block){
         ID,
         GetBlockNameByID(ID),
@@ -31,18 +34,21 @@ Block GenerateBlock(int ID, Vector3 Position, int ChunkMom) {
         (BoundingBox){
             .min = {Position.x - 0.5, Position.y - 0.5, Position.z - 0.5},
             .max = {Position.x + 0.5, Position.y + 0.5, Position.z + 0.5}
-        }
+        },
+        Index
     };
 }
 
-Chunk GenerateChunk(int ID, Vector3 Position) {
+Chunk GenerateChunk(int ID, Vector3 Position, World *world) {
     Chunk chunk = {0};
-    chunk.Blocks = calloc(290, sizeof(Block));
+    chunk.Blocks = calloc(500, sizeof(Block));
     chunk.Size = 0;
     chunk.ChunkID = ID;
     chunk.Position = Position;
     chunk.GameState = 0;
     chunk.Exists = true;
+    chunk.Indexes = calloc(500, sizeof(unsigned int));
+    chunk.Limit = 500;
     chunk.ChunkBoundingBox = (BoundingBox){
         .min = {Position.x - 8.5, Position.y - 128, Position.z - 8.5},
         .max = {Position.x + 7.5, Position.y + 128, Position.z + 7.5}
@@ -52,33 +58,55 @@ Chunk GenerateChunk(int ID, Vector3 Position) {
         for (int z = -8; z < 8; z++) {
             Vector3 finalPosition = Vector3Add((Vector3){x, 0, z}, Position);
 
-            Block block = GenerateBlock(0, finalPosition, ID);
-            chunk.Blocks[chunk.Size] = block;
-            chunk.Size++;
+            uint32_t BlockHash = CalculateBlockHash(finalPosition, chunk.Limit);
+            Block block = GenerateBlock(0, finalPosition, ID, BlockHash);
+
+            LCTB(BlockHash, world, block, ID);
         }
     }
 
     return chunk;
 }
 
-void LCTC(uint32_t *Index, World *world, Chunk chunk) {
-    if (world->Chunks[*Index].Exists) {
+void LCTC(uint32_t Index, World *world, Chunk chunk, AtlasInfo *Atlas) {
+    if (Index >= world->Limit) return;
+
+    if (world->Chunks[Index].Exists) {
         Index++;
-        LCTC(Index, world, chunk);
+        LCTC(Index, world, chunk, Atlas);
     } else {
-        chunk.ChunkID = *Index;
-        world->Chunks[*Index] = chunk;
-        world->Indexes[world->Size] = *Index;
+        chunk.ChunkID = Index;
+        world->Chunks[Index] = chunk;
+        world->Indexes[world->Size] = Index;
         world->Size++;
+
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, Index, CalculateBlockHash((Vector3){0, 2, 0}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, Index, CalculateBlockHash((Vector3){0, 4, 0}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, Index, CalculateBlockHash((Vector3){-5, 3, 0}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, Index, CalculateBlockHash((Vector3){-4, 4, 0}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, Index, CalculateBlockHash((Vector3){-5, 4, 1}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, Index, CalculateBlockHash((Vector3){7, 4, 3}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, Index, CalculateBlockHash((Vector3){7, 4, 1}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){2, 1, 4}, Index, CalculateBlockHash((Vector3){2, 1, 4}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){3, 2, 4}, Index, CalculateBlockHash((Vector3){3, 2, 4}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){4, 3, 4}, Index, CalculateBlockHash((Vector3){4, 3, 4}, chunk.Limit)); world->Chunks[Index].Size++;
+        world->Chunks[Index].Blocks[world->Chunks[Index].Size] = GenerateBlock(1, (Vector3){5, 4, 4}, Index, CalculateBlockHash((Vector3){5, 4, 4}, chunk.Limit)); world->Chunks[Index].Size++;
+
+        GenerateChunkMesh(&world->Chunks[Index], Atlas, world);
     }
 }
 
-void LCTB(uint32_t *Index, World *world, Block block, unsigned int ChunkIndex) {
-    if (!world->Chunks[ChunkIndex].Blocks[*Index].IsAir) {
+void LCTB(uint32_t Index, World *world, Block block, unsigned int ChunkIndex) {
+    if (ChunkIndex >= world->Limit) return;
+    if (Index >= world[block.chunkMom].Limit) return;
+
+    if (!world->Chunks[ChunkIndex].Blocks[Index].IsAir) {
         Index++;
         LCTB(Index, world, block, ChunkIndex);
     } else {
-        world->Chunks[ChunkIndex].Blocks[*Index] = block;
+        world->Chunks[ChunkIndex].Blocks[Index].Index = Index;
+        world->Chunks[ChunkIndex].Blocks[Index] = block;
+        world->Chunks[ChunkIndex].Indexes[world->Chunks->Size] = Index;
         world->Chunks[ChunkIndex].Size++;
     }
 }
@@ -102,41 +130,7 @@ World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir) {
             };
 
             uint32_t GeneratedHash = CalculateChunkHash(finalPosition, world.Limit);
-            LCTC(&GeneratedHash, &world, GenerateChunk(GeneratedHash, finalPosition));
-        }
-    }
-
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 2, 0}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){0, 4, 0}, 0);
-    world.Chunks[0].Size++;
-
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 3, 0}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-4, 4, 0}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){-5, 4, 1}, 0);
-    world.Chunks[0].Size++;
-
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 3}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){7, 4, 1}, 0);
-    world.Chunks[0].Size++;
-
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){2, 1, 4}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){3, 2, 4}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){4, 3, 4}, 0);
-    world.Chunks[0].Size++;
-    world.Chunks[0].Blocks[world.Chunks[0].Size] = GenerateBlock(1, (Vector3){5, 4, 4}, 0);
-    world.Chunks[0].Size++;
-
-    for (unsigned int i = 0; i < world.Size; i++) {
-        Chunk *chunk = &world.Chunks[world.Indexes[i]];
-
-        if (chunk->Exists) {
-            GenerateChunkMesh(chunk, Atlas, &world);
+            LCTC(GeneratedHash, &world, GenerateChunk(GeneratedHash, finalPosition, &world), Atlas);
         }
     }
 
@@ -237,7 +231,7 @@ unsigned long GetBlockPropertiesCalls = 0;
 
 Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPosition) {
     double start = GetTime();
-    Chunk *chunkTarget = &world->Chunks[CalculateChunkHash(ChunkPosition, world->Limit)];
+    Chunk *chunkTarget = SearchHashChunk(CalculateChunkHash(ChunkPosition, world->Limit), world, ChunkPosition);
 
     if (chunkTarget != NULL && chunkTarget->Exists) {
         for (unsigned int j = 0; j < chunkTarget->Size; j++) {
@@ -538,13 +532,10 @@ void GenerateNewChunks(World *world, Player *player, AtlasInfo *Atlas) {
                 }
 
                 if (CanGenerate) {
-                    Chunk NewChunk = GenerateChunk(world->Size, finalPosition);
+                    Chunk NewChunk = GenerateChunk(world->Size, finalPosition, world);
+                    uint32_t GeneratedHash = CalculateChunkHash(NewChunk.Position, world->Limit);
 
-                    world->Chunks[CalculateChunkHash(NewChunk.Position, world->Limit)] = NewChunk;
-                    world->Indexes[world->Size] = CalculateChunkHash(NewChunk.Position, world->Limit);
-                    world->Size++;
-
-                    // GenerateChunkMesh(&world->Chunks[world->Size - 1], Atlas, world);
+                    LCTC(GeneratedHash, world, NewChunk, Atlas);
                 }
             }
         }
@@ -567,14 +558,32 @@ void ReallocWorldChunks(World *world) {
     }
 }
 
-Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world) {
-    uint32_t ChunkHash = CalculateChunkHash((Vector3){RoundToGride(BlockPos.x, 16), 0, RoundToGride(BlockPos.z, 16)}, world->Limit);
+Chunk NULLChunk = (Chunk){.Exists = 0};
 
-    Chunk *chunk = &world->Chunks[ChunkHash];
+Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world) {
+    Vector3 ChunkPos = (Vector3){RoundToGride(BlockPos.x, 16), 0, RoundToGride(BlockPos.z, 16)};
+    uint32_t ChunkHash = CalculateChunkHash(ChunkPos, world->Limit);
+
+    Chunk *chunk = SearchHashChunk(ChunkHash, world, ChunkPos);
 
     if (chunk != NULL && chunk->Exists) {
         return chunk;
     }
 
-    return NULL;
+    return &NULLChunk;
+}
+
+Chunk *SearchHashChunk(uint32_t Index, const World *world, Vector3 ChunkPos) {
+    Chunk *chunk = {0};
+
+    if (world->Chunks[Index].Exists) {
+        if (Vector3Equals(ChunkPos, world->Chunks[Index].Position) == 1) {
+            chunk = &world->Chunks[Index];
+        } else {
+            Index++;
+            chunk = SearchHashChunk(Index, world, ChunkPos);
+        }
+    }
+
+    return chunk;
 }

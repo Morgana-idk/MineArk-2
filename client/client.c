@@ -237,7 +237,7 @@ int main() {
         UpdatePlayerBoundingBox(&player);
 
 
-        snprintf(playerInfo, sizeof(playerInfo), "Player name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nSpeed Y: %0.2f\nCollided: %d\nPlayer WalkSpeed: %0.2f\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, SpeedY, CollidedHorizontally, player.WalkSpeed);
+        snprintf(playerInfo, sizeof(playerInfo), "Player name: %s\nPlayer ID: %d\nPlayer position:\nX = %.1f\nY = %.1f\nZ = %.1f\nSpeed Y: %0.2f\nCollided: %d\nPlayer WalkSpeed: %0.2f\nPlayer Chunks: %d, %d, %d\n", player.Name, player.ID, player.Position.x, player.Position.y, player.Position.z, SpeedY, CollidedHorizontally, player.WalkSpeed, player.PlayerChunks.Chunks[0].ChunkID, player.PlayerChunks.Chunks[1].ChunkID, player.PlayerChunks.Chunks[2].ChunkID);
         snprintf(worldInfo, sizeof(worldInfo), "Worlds: 1\nChunks: %d\nBlocks: %d", world.Size, blocos);
 
         if (!ThirdPerson) {

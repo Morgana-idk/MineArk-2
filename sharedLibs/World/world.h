@@ -1,6 +1,7 @@
 #ifndef WORLD_H
 #define WORLD_H
 
+#include <stdint.h>
 #include <raylib.h>
 #include <raymath.h>
 #include <stdbool.h>
@@ -24,9 +25,9 @@ typedef struct World {
 
 World GenerateWorld(AtlasInfo *Atlas, Vector3 *lightDir);
 
-Chunk GenerateChunk(int ID, Vector3 Position);
+Chunk GenerateChunk(int ID, Vector3 Position, World *world);
 
-Block GenerateBlock(int ID, Vector3 Position, int ChunkMom);
+Block GenerateBlock(int ID, Vector3 Position, int ChunkMom, unsigned int Index);
 
 const char *GetBlockNameByID(int ID);
 
@@ -56,7 +57,10 @@ void ReallocWorldChunks(World *world);
 
 Chunk *GetChunkByBlockPos(Vector3 BlockPos, const World *world);
 
-void LCTC(uint32_t *Index, World *world, Chunk chunk);
-void LCTB(uint32_t *Index, World *world, Block block, unsigned int ChunkIndex);
+void LCTC(uint32_t Index, World *world, Chunk chunk, AtlasInfo *Atlas);
+
+void LCTB(uint32_t Index, World *world, Block block, unsigned int ChunkIndex);
+
+Chunk *SearchHashChunk(uint32_t Index, const World *world, Vector3 ChunkPos);
 
 #endif

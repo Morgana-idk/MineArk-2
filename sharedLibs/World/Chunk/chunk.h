@@ -24,6 +24,7 @@ typedef struct Block {
     AmbientOcclusion AO;
 
     BoundingBox BlockBoundingBox;
+    unsigned int Index;
 } Block;
 
 typedef struct BlockList {
@@ -39,7 +40,7 @@ typedef struct Chunk {
 
     Mesh Mesh;
     unsigned int GameState;
-    /* -----------------OPI
+    /* -------------------
         0 = On Memory  -- \
         1 = Renderized -- |
         2 = On Disk ---- /
@@ -47,6 +48,8 @@ typedef struct Chunk {
 
     BoundingBox ChunkBoundingBox;
     bool Exists;
+    unsigned int *Indexes;
+    unsigned int Limit;
 } Chunk;
 
 typedef struct ChunkList {
