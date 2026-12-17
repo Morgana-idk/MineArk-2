@@ -115,7 +115,7 @@ void LCTC(uint32_t Index, World *world, Chunk chunk, AtlasInfo *Atlas) {
             world->Indexes[world->Size] = slot;
             world->Size++;
 
-            GenerateChunkMesh(&world->Chunks[slot], Atlas, world);
+            GenerateChunkMesh(&world->Chunks[slot], Atlas, world, false);
             return;
         }
     }
@@ -130,6 +130,11 @@ void LCTB(uint32_t Index, Chunk *chunk, Block block) {
             chunk->Blocks[slot] = block;
             chunk->Indexes[chunk->Size] = slot;
             chunk->Size++;
+
+            if (block.BlockLightSource.LightLevel != 0) {
+                chunk->LightBlocksIndexes[chunk->LightBlocksSize] = slot;
+                chunk->LightBlocksSize++;
+            }
             return;
         }
     }
@@ -193,8 +198,9 @@ void DrawPlayers(const GameServer *gameServer) {
 
 BlockList GetBlockNeighbors(const World *world, Vector3 Position) {
     BlockList blocks = {0};
+    blocks.Blocks = calloc(7, sizeof(Block *));
 
-    for (unsigned int x = -1; x <= 1; x++) {
+    for (int x = -1; x <= 1; x++) {
         if (x == 0) continue;
 
         Vector3 finalPosition = (Vector3){
@@ -205,16 +211,27 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position) {
 
         Chunk *blockChunk = GetChunkByBlockPos(finalPosition, world);
         Block *block = GetBlockProperties(world, finalPosition, blockChunk->Position);
+        Block *air = calloc(1, sizeof(Block));
+
+        air->ID = -1;
+        air->Name = "";
+        air->Position = finalPosition;
+        air->IsAir = true;
+        air->AO = (AmbientOcclusion){};
+        air->BlockBoundingBox = (BoundingBox){0};
+        air->Index = 0;
+        air->BlockLightSource = (LightSource){{}, 0};
+
         if (block->ID == -1) {
-            block->Position = finalPosition;
+            blocks.Blocks[blocks.Size] = air;
+            blocks.Size++;
+        } else {
+            blocks.Blocks[blocks.Size] = block;
+            blocks.Size++;
         }
-
-
-        blocks.Blocks[blocks.Size] = *block;
-        blocks.Size++;
     }
 
-    for (unsigned int y = -1; y <= 1; y++) {
+    for (int y = -1; y <= 1; y++) {
         if (y == 0) continue;
 
         Vector3 finalPosition = (Vector3){
@@ -225,16 +242,29 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position) {
 
         Chunk *blockChunk = GetChunkByBlockPos(finalPosition, world);
         Block *block = GetBlockProperties(world, finalPosition, blockChunk->Position);
+        Block *air = calloc(1, sizeof(Block));
+
+        air->ID = -1;
+        air->Name = "";
+        air->Position = finalPosition;
+        air->IsAir = true;
+        air->AO = (AmbientOcclusion){};
+        air->BlockBoundingBox = (BoundingBox){0};
+        air->Index = 0;
+        air->BlockLightSource = (LightSource){{}, 0};
+
         if (block->ID == -1) {
-            block->Position = finalPosition;
+
+            blocks.Blocks[blocks.Size] = air;
+            blocks.Size++;
+        } else {
+            blocks.Blocks[blocks.Size] = block;
+            blocks.Size++;
         }
 
-
-        blocks.Blocks[blocks.Size] = *block;
-        blocks.Size++;
     }
 
-    for (unsigned int z = -1; z <= 1; z++) {
+    for (int z = -1; z <= 1; z++) {
         if (z == 0) continue;
 
         Vector3 finalPosition = (Vector3){
@@ -245,12 +275,25 @@ BlockList GetBlockNeighbors(const World *world, Vector3 Position) {
 
         Chunk *blockChunk = GetChunkByBlockPos(finalPosition, world);
         Block *block = GetBlockProperties(world, finalPosition, blockChunk->Position);
-        if (block->ID == -1) {
-            block->Position = finalPosition;
-        }
+        Block *air = calloc(1, sizeof(Block));
 
-        blocks.Blocks[blocks.Size] = *block;
-        blocks.Size++;
+        air->ID = -1;
+        air->Name = "";
+        air->Position = finalPosition;
+        air->IsAir = true;
+        air->AO = (AmbientOcclusion){};
+        air->BlockBoundingBox = (BoundingBox){0};
+        air->Index = 0;
+        air->BlockLightSource = (LightSource){{}, 0};
+
+        if (block->ID == -1) {
+
+            blocks.Blocks[blocks.Size] = air;
+            blocks.Size++;
+        } else {
+            blocks.Blocks[blocks.Size] = block;
+            blocks.Size++;
+        }
     }
 
     return blocks;
@@ -277,41 +320,45 @@ void SetBlockIlumination(const World *world) {
             for (unsigned int block = 0; block < lightBlockNeighbors.Size; block++) {
                 if (light.LightLevel - light.LightLevel / 5 == 0) continue;
 
-                Block blockTarget = lightBlockNeighbors.Blocks[block];
+                Block *blockTarget = lightBlockNeighbors.Blocks[block];
 
-                if (!blockTarget.IsAir) {
-                    if (light.Position.x > blockTarget.Position.x && light.Position.y == blockTarget.Position.y && light.Position.z == blockTarget.Position.z) {
-                        blockTarget.ShadowedFaces.Right = light.LightLevel * 12;
+                if (!blockTarget->IsAir) {
+                    if (light.Position.x > blockTarget->Position.x && light.Position.y == blockTarget->Position.y && light.Position.z == blockTarget->Position.z) {
+                        blockTarget->ShadowedFaces.Right = light.LightLevel * 12;
 
-                    } else if (light.Position.x < blockTarget.Position.x && light.Position.y == blockTarget.Position.y && light.Position.z == blockTarget.Position.z) {
-                        blockTarget.ShadowedFaces.Left = light.LightLevel * 12;
-
-                    }
-
-                    if (light.Position.y > blockTarget.Position.y && light.Position.x == blockTarget.Position.x && light.Position.z == blockTarget.Position.z) {
-                        blockTarget.ShadowedFaces.Top = light.LightLevel * 12;
-
-                    } else if (light.Position.y < blockTarget.Position.y && light.Position.x == blockTarget.Position.x && light.Position.z == blockTarget.Position.z) {
-                        blockTarget.ShadowedFaces.Bottom = light.LightLevel * 12;
+                    } else if (light.Position.x < blockTarget->Position.x && light.Position.y == blockTarget->Position.y && light.Position.z == blockTarget->Position.z) {
+                        blockTarget->ShadowedFaces.Left = light.LightLevel * 12;
 
                     }
 
-                    if (light.Position.z > blockTarget.Position.z && light.Position.y == blockTarget.Position.y && light.Position.x == blockTarget.Position.x) {
-                        blockTarget.ShadowedFaces.Front = light.LightLevel * 12;
+                    if (light.Position.y > blockTarget->Position.y && light.Position.x == blockTarget->Position.x && light.Position.z == blockTarget->Position.z) {
+                        blockTarget->ShadowedFaces.Top = light.LightLevel * 12;
 
-                    } else if (light.Position.z < blockTarget.Position.z && light.Position.y == blockTarget.Position.y && light.Position.x == blockTarget.Position.x) {
-                        blockTarget.ShadowedFaces.Back = light.LightLevel * 12;
+                    } else if (light.Position.y < blockTarget->Position.y && light.Position.x == blockTarget->Position.x && light.Position.z == blockTarget->Position.z) {
+                        blockTarget->ShadowedFaces.Bottom = light.LightLevel * 12;
+
+                    }
+
+                    if (light.Position.z > blockTarget->Position.z && light.Position.y == blockTarget->Position.y && light.Position.x == blockTarget->Position.x) {
+                        blockTarget->ShadowedFaces.Front = light.LightLevel * 12;
+
+                    } else if (light.Position.z < blockTarget->Position.z && light.Position.y == blockTarget->Position.y && light.Position.x == blockTarget->Position.x) {
+                        blockTarget->ShadowedFaces.Back = light.LightLevel * 12;
 
                     }
 
                     continue;
                 };
 
-                blockTarget.BlockLightSource.LightLevel = light.LightLevel - light.LightLevel / 5;
+                Chunk *blockTargetChunk = GetChunkByBlockPos(blockTarget->Position, world);
+
+                blockTarget->BlockLightSource.LightLevel = light.LightLevel - light.LightLevel / 5;
 
 
-                chunkTarget->LightBlocksIndexes[chunkTarget->LightBlocksSize] = blockTarget.Index;
-                chunkTarget->LightBlocksSize++;
+                blockTargetChunk->LightBlocksIndexes[blockTargetChunk->LightBlocksSize] = blockTarget->Index;
+                blockTargetChunk->LightBlocksSize++;
+
+                free(blockTarget);
             }
         }
     }
@@ -339,7 +386,12 @@ Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPos
     return &Air;
 }
 
-void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world) {
+void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world, bool regenerate) {
+    if (regenerate) {
+        UnloadMesh(world->Chunks[0].Mesh);
+        world->Chunks[0].Mesh = (Mesh){0};
+    }
+
     double start = GetTime();
     SetBlockIlumination(world);
     double end = GetTime();

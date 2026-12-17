@@ -41,7 +41,7 @@ Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPos
 
 BlockList GetBlockNeighbors(const World *world, Vector3 Position);
 
-void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world);
+void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world, bool regenerate);
 
 bool IsFaceVisible(const World *world, Block *block, Vector3 normal);
 

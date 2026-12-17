@@ -157,9 +157,8 @@ int main() {
         if (IsKeyPressed(KEY_B)) {
             Block LightStone = GenerateBlock(2, (Vector3){0, 1, 0}, &world.Chunks[0]);
             LCTB(CalculateBlockHash((Vector3){0, 1, 0}, world.Chunks[0].Limit), &world.Chunks[0], LightStone);
-            UnloadMesh(world.Chunks[0].Mesh);
-            world.Chunks[0].Mesh = (Mesh){0};
-            GenerateChunkMesh(&world.Chunks[0], &TextureAtlas, &world);
+            
+            GenerateChunkMesh(&world.Chunks[0], &TextureAtlas, &world, true);
         }
 
         Block *floorBlock = GetFloorBlock(&world, &player);

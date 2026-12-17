@@ -33,7 +33,7 @@ typedef struct Block {
 } Block;
 
 typedef struct BlockList {
-    Block *Blocks;
+    Block **Blocks;
     unsigned int Size;
 } BlockList;
 
