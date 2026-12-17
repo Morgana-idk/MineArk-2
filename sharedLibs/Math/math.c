@@ -3,7 +3,7 @@
 #include <unistd.h>
 #include "../World/world.h"
 
-Block Air2 = (Block){-1, "", {}, -1, {}, true, {}, {}, 0};
+Block Air2 = (Block){-1, "", {}, -1, {}, true, {}, {}, 0, (LightSource){{}, 0}};
 
 float min(float a, float b) {
     return (a < b) ? a : b;

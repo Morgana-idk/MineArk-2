@@ -5,7 +5,7 @@
 #include "../Network/network.h"
 
 
-#define ACTUAL_TEXTURES 2
+#define ACTUAL_TEXTURES 3
 
 bool AtlasCarregado = false;
 
@@ -14,11 +14,8 @@ void limparMemoria(const World *world, GameServer *gameServer) {
         Chunk *chunk = &world->Chunks[world->Indexes[i]];
         
         free(chunk->Blocks);
-        free(chunk->Mesh.vertices);
-        free(chunk->Mesh.texcoords);
-        free(chunk->Mesh.normals);
-        free(chunk->Mesh.colors);
-        free(chunk->Mesh.indices);
+        UnloadMesh(chunk->Mesh);
+        chunk->Mesh = (Mesh){0};
         free(chunk->Indexes);
     }
 
@@ -44,7 +41,8 @@ AtlasInfo LoadResources() {
 
     char *texturesLoc[ACTUAL_TEXTURES] = {
         "../Assets/Textures/Blocks/Grass/grass.png",
-        "../Assets/Textures/Blocks/Dirt/dirt.png"
+        "../Assets/Textures/Blocks/Dirt/dirt.png",
+        "../Assets/Textures/Blocks/LightStone/lightstone.png"
     };
 
     for (int i = 0; i < ACTUAL_TEXTURES; i++) {

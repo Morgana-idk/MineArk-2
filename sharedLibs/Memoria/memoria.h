@@ -1,7 +1,7 @@
 #ifndef MEMORIA_H
 #define MEMORIA_H
 
-#define ACTUAL_TEXTURES 2
+#define ACTUAL_TEXTURES 3
 
 #include <raylib.h>
 #include "../Network/network.h"

@@ -37,7 +37,7 @@ int main() {
     AtlasMaterial.maps[MATERIAL_MAP_DIFFUSE].texture = TextureAtlas.TextureAtlas;
 
     Shader lighthing = LoadShader("shaders/glsl330/lighting.vs", "shaders/glsl330/lighting.fs");
-    Vector3 lightDir = (Vector3){0, 1, 0};
+    Vector3 lightDir = (Vector3){0, 0, 0};
 
     AtlasMaterial.shader = lighthing;
 
@@ -152,6 +152,14 @@ int main() {
         if (IsKeyDown(KEY_SPACE) && player.IsGrounded) {
             SpeedY += 7.8f;
             player.IsGrounded = false;
+        }
+
+        if (IsKeyPressed(KEY_B)) {
+            Block LightStone = GenerateBlock(2, (Vector3){0, 1, 0}, &world.Chunks[0]);
+            LCTB(CalculateBlockHash((Vector3){0, 1, 0}, world.Chunks[0].Limit), &world.Chunks[0], LightStone);
+            UnloadMesh(world.Chunks[0].Mesh);
+            world.Chunks[0].Mesh = (Mesh){0};
+            GenerateChunkMesh(&world.Chunks[0], &TextureAtlas, &world);
         }
 
         Block *floorBlock = GetFloorBlock(&world, &player);

@@ -5,14 +5,18 @@
 #include "../../Ambientocclusion/ambient.h"
 
 typedef struct ShadowedFaces{
-    int Top;
-    int Bottom;
-    int Right;
-    int Left;
-    int Front;
-    int Back;
+    unsigned int Top;
+    unsigned int Bottom;
+    unsigned int Right;
+    unsigned int Left;
+    unsigned int Front;
+    unsigned int Back;
 } ShadowedFaces;
 
+typedef struct LightSource {
+    Vector3 Position;
+    unsigned int LightLevel;
+} LightSource;
 
 typedef struct Block {
     int ID;
@@ -25,6 +29,7 @@ typedef struct Block {
 
     BoundingBox BlockBoundingBox;
     unsigned int Index;
+    LightSource BlockLightSource;
 } Block;
 
 typedef struct BlockList {
@@ -50,10 +55,14 @@ typedef struct Chunk {
     bool Exists;
     unsigned int *Indexes;
     unsigned int Limit;
+    unsigned int *LightBlocksIndexes;
+    unsigned int LightBlocksSize;
 } Chunk;
 
 typedef struct ChunkList {
     Chunk *Chunks;
     unsigned int Size;
 } ChunkList;
+
+
 #endif

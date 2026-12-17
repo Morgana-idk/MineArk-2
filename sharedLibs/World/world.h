@@ -35,11 +35,11 @@ void DrawWorld(const World *world, Material *Material);
 
 void DrawPlayers(const GameServer *gameServer);
 
-void IsBlocksShadowed(const World *world);
+void SetBlockIlumination(const World *world);
 
 Block *GetBlockProperties(const World *world, Vector3 Position, Vector3 ChunkPosition);
 
-BlockList GetBlockNeighbors(const World *world, Vector3 Position, bool Corners);
+BlockList GetBlockNeighbors(const World *world, Vector3 Position);
 
 void GenerateChunkMesh(Chunk *Chunk, AtlasInfo *Atlas, const World *world);
 
