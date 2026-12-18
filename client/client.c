@@ -158,6 +158,7 @@ int main() {
             Block LightStone = GenerateBlock(2, (Vector3){0, 1, 0}, &world.Chunks[0]);
             LCTB(CalculateBlockHash((Vector3){0, 1, 0}, world.Chunks[0].Limit), &world.Chunks[0], LightStone);
             
+            // world.Chunks[0].Blocks[0].ShadowedFaces.Top = 
             GenerateChunkMesh(&world.Chunks[0], &TextureAtlas, &world, true);
         }
 
